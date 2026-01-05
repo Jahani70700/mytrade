@@ -8,6 +8,15 @@ import { TradeHistory } from './components/TradeHistory';
 import { OpenPositions } from './components/OpenPositions';
 import { ArrowUpCircle, ArrowDownCircle, DollarSign, Activity, Scale, BarChart2 } from 'lucide-react';
 
+const defaultInput: TradeInput = {
+  symbol: SymbolType.US30,
+  tradeType: TradeType.BUY,
+  entryPrice: '',
+  stopLoss: '',
+  takeProfit: '',
+  lotSize: 0.01,
+};
+
 const App: React.FC = () => {
   // --- State Initialization with LocalStorage ---
 
@@ -40,23 +49,9 @@ const App: React.FC = () => {
   const [input, setInput] = useState<TradeInput>(() => {
     try {
       const saved = localStorage.getItem('tradeInput');
-      return saved ? JSON.parse(saved) : {
-        symbol: SymbolType.US30,
-        tradeType: TradeType.BUY,
-        entryPrice: '',
-        stopLoss: '',
-        takeProfit: '',
-        lotSize: 0.01,
-      };
+      return saved ? JSON.parse(saved) : defaultInput;
     } catch {
-      return {
-        symbol: SymbolType.US30,
-        tradeType: TradeType.BUY,
-        entryPrice: '',
-        stopLoss: '',
-        takeProfit: '',
-        lotSize: 0.01,
-      };
+      return defaultInput;
     }
   });
 
@@ -123,6 +118,14 @@ const App: React.FC = () => {
     setTheme(prev => prev === 'dark' ? 'light' : 'dark');
   };
 
+  const resetForm = () => {
+    setInput({
+      ...defaultInput,
+      symbol: input.symbol, // Keep the selected symbol
+      lotSize: input.lotSize // Keep the lot size as convenience
+    });
+  };
+
   // Recalculate whenever input OR balance changes
   useEffect(() => {
     const calc = calculateTrade(input, stats.balance);
@@ -149,6 +152,7 @@ const App: React.FC = () => {
   const handleRecordImmediateTrade = (isWin: boolean) => {
     const pnlAmount = isWin ? results.rewardAmount : results.riskAmount;
     finalizeTradeStats(pnlAmount, isWin, input.symbol, input.tradeType);
+    resetForm(); // Clear inputs after recording
   };
 
   // --- Logic for Open Positions (Temporary Save) ---
@@ -163,6 +167,7 @@ const App: React.FC = () => {
     };
 
     setOpenPositions(prev => [newPosition, ...prev]);
+    resetForm(); // Clear inputs after adding to list
   };
 
   const handleEditOpenPosition = (position: OpenPosition) => {
@@ -224,18 +229,6 @@ const App: React.FC = () => {
   const handleClearHistory = () => {
     if(confirm('آیا از پاک کردن تمام تاریخچه معاملات مطمئن هستید؟')) {
        setHistory([]);
-       // Optionally reset stats partially or keep them, here only history is cleared but stats remain
-       // If you want to reset stats too, uncomment below:
-       /*
-       setStats({
-        balance: stats.balance, // keep balance
-        totalTrades: 0,
-        wins: 0,
-        losses: 0,
-        winRate: 0,
-        netProfit: 0,
-       });
-       */
     }
   };
 
