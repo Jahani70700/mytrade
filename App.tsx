@@ -9,41 +9,74 @@ import { OpenPositions } from './components/OpenPositions';
 import { ArrowUpCircle, ArrowDownCircle, DollarSign, Activity, Scale, BarChart2 } from 'lucide-react';
 
 const App: React.FC = () => {
-  // Theme State
-  const [theme, setTheme] = useState<'dark' | 'light'>('dark');
+  // --- State Initialization with LocalStorage ---
 
-  // Apply theme class to html element
-  useEffect(() => {
-    if (theme === 'dark') {
-      document.documentElement.classList.add('dark');
-    } else {
-      document.documentElement.classList.remove('dark');
+  // 1. Theme State
+  const [theme, setTheme] = useState<'dark' | 'light'>(() => {
+    try {
+      const saved = localStorage.getItem('theme');
+      return (saved === 'dark' || saved === 'light') ? saved : 'dark';
+    } catch { return 'dark'; }
+  });
+
+  // 2. Global Account Stats
+  const [stats, setStats] = useState<AccountStats>(() => {
+    try {
+      const saved = localStorage.getItem('accountStats');
+      return saved ? JSON.parse(saved) : {
+        balance: 10000,
+        totalTrades: 0,
+        wins: 0,
+        losses: 0,
+        winRate: 0,
+        netProfit: 0,
+      };
+    } catch {
+      return { balance: 10000, totalTrades: 0, wins: 0, losses: 0, winRate: 0, netProfit: 0 };
     }
-  }, [theme]);
-
-  const toggleTheme = () => {
-    setTheme(prev => prev === 'dark' ? 'light' : 'dark');
-  };
-
-  // Global Account Stats
-  const [stats, setStats] = useState<AccountStats>({
-    balance: 10000,
-    totalTrades: 0,
-    wins: 0,
-    losses: 0,
-    winRate: 0,
-    netProfit: 0,
   });
 
-  const [input, setInput] = useState<TradeInput>({
-    symbol: SymbolType.US30,
-    tradeType: TradeType.BUY,
-    entryPrice: '',
-    stopLoss: '',
-    takeProfit: '',
-    lotSize: 0.01,
+  // 3. Inputs
+  const [input, setInput] = useState<TradeInput>(() => {
+    try {
+      const saved = localStorage.getItem('tradeInput');
+      return saved ? JSON.parse(saved) : {
+        symbol: SymbolType.US30,
+        tradeType: TradeType.BUY,
+        entryPrice: '',
+        stopLoss: '',
+        takeProfit: '',
+        lotSize: 0.01,
+      };
+    } catch {
+      return {
+        symbol: SymbolType.US30,
+        tradeType: TradeType.BUY,
+        entryPrice: '',
+        stopLoss: '',
+        takeProfit: '',
+        lotSize: 0.01,
+      };
+    }
   });
 
+  // 4. Open Positions
+  const [openPositions, setOpenPositions] = useState<OpenPosition[]>(() => {
+    try {
+      const saved = localStorage.getItem('openPositions');
+      return saved ? JSON.parse(saved) : [];
+    } catch { return []; }
+  });
+
+  // 5. History
+  const [history, setHistory] = useState<TradeHistoryItem[]>(() => {
+    try {
+      const saved = localStorage.getItem('tradeHistory');
+      return saved ? JSON.parse(saved) : [];
+    } catch { return []; }
+  });
+
+  // Calculated State (No need to persist, derived from input)
   const [results, setResults] = useState<CalculationResult>({
     slDistance: 0,
     tpDistance: 0,
@@ -57,8 +90,38 @@ const App: React.FC = () => {
     isValid: false,
   });
 
-  const [openPositions, setOpenPositions] = useState<OpenPosition[]>([]);
-  const [history, setHistory] = useState<TradeHistoryItem[]>([]);
+  // --- Effects for Persistence ---
+
+  useEffect(() => {
+    localStorage.setItem('theme', theme);
+    if (theme === 'dark') {
+      document.documentElement.classList.add('dark');
+    } else {
+      document.documentElement.classList.remove('dark');
+    }
+  }, [theme]);
+
+  useEffect(() => {
+    localStorage.setItem('accountStats', JSON.stringify(stats));
+  }, [stats]);
+
+  useEffect(() => {
+    localStorage.setItem('tradeInput', JSON.stringify(input));
+  }, [input]);
+
+  useEffect(() => {
+    localStorage.setItem('openPositions', JSON.stringify(openPositions));
+  }, [openPositions]);
+
+  useEffect(() => {
+    localStorage.setItem('tradeHistory', JSON.stringify(history));
+  }, [history]);
+
+  // --- Logic ---
+
+  const toggleTheme = () => {
+    setTheme(prev => prev === 'dark' ? 'light' : 'dark');
+  };
 
   // Recalculate whenever input OR balance changes
   useEffect(() => {
@@ -159,7 +222,21 @@ const App: React.FC = () => {
   };
 
   const handleClearHistory = () => {
-    setHistory([]);
+    if(confirm('آیا از پاک کردن تمام تاریخچه معاملات مطمئن هستید؟')) {
+       setHistory([]);
+       // Optionally reset stats partially or keep them, here only history is cleared but stats remain
+       // If you want to reset stats too, uncomment below:
+       /*
+       setStats({
+        balance: stats.balance, // keep balance
+        totalTrades: 0,
+        wins: 0,
+        losses: 0,
+        winRate: 0,
+        netProfit: 0,
+       });
+       */
+    }
   };
 
   return (
