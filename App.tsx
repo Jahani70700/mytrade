@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from 'react';
 import { SymbolType, TradeInput, TradeType, CalculationResult, AccountStats, TradeHistoryItem, OpenPosition } from './types';
 import { calculateTrade } from './utils/calculations';
@@ -96,7 +97,7 @@ const App: React.FC = () => {
     setInput({
       ...defaultInput,
       symbol: input.symbol,
-      lotSize: input.lotSize
+      lotSize: input.lotSize // Maintain lot size for convenience
     });
   };
 
@@ -202,18 +203,16 @@ const App: React.FC = () => {
               {/* Symbol Card */}
               <div className="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm dark:shadow-lg transition-colors duration-300">
                     <div className="flex flex-col gap-4">
-                      <div className="flex items-center justify-between">
-                        <label className="text-sm font-medium text-slate-600 dark:text-gray-400 flex items-center gap-2">
-                          <Activity size={16} />
-                          نماد معاملاتی
-                        </label>
-                      </div>
+                      <label className="text-sm font-medium text-slate-600 dark:text-gray-400 flex items-center gap-2">
+                        <Activity size={16} />
+                        نماد معاملاتی
+                      </label>
                       
                       <select
                         name="symbol"
                         value={input.symbol}
                         onChange={handleInputChange}
-                        className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-4 py-3 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors mb-2"
+                        className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-4 py-3 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors"
                       >
                         <option value={SymbolType.US30}>US30 (Dow Jones)</option>
                         <option value={SymbolType.XAUUSD}>XAUUSD (Gold)</option>
