@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { SymbolType, TradeInput, TradeType, CalculationResult, AccountStats, TradeHistoryItem, OpenPosition } from './types';
 import { calculateTrade } from './utils/calculations';
@@ -20,7 +19,6 @@ const defaultInput: TradeInput = {
 };
 
 const App: React.FC = () => {
-  // --- States ---
   const [theme, setTheme] = useState<'dark' | 'light'>(() => {
     try {
       const saved = localStorage.getItem('theme');
@@ -78,7 +76,6 @@ const App: React.FC = () => {
     isValid: false,
   });
 
-  // --- Persistence ---
   useEffect(() => {
     localStorage.setItem('theme', theme);
     if (theme === 'dark') document.documentElement.classList.add('dark');
@@ -90,21 +87,20 @@ const App: React.FC = () => {
   useEffect(() => localStorage.setItem('openPositions', JSON.stringify(openPositions)), [openPositions]);
   useEffect(() => localStorage.setItem('tradeHistory', JSON.stringify(history)), [history]);
 
-  // --- Logic ---
+  useEffect(() => {
+    const calc = calculateTrade(input, stats.balance);
+    setResults(calc);
+  }, [input, stats.balance]);
+
   const toggleTheme = () => setTheme(prev => prev === 'dark' ? 'light' : 'dark');
 
   const resetForm = () => {
     setInput({
       ...defaultInput,
       symbol: input.symbol,
-      lotSize: input.lotSize // Maintain lot size for convenience
+      lotSize: input.lotSize
     });
   };
-
-  useEffect(() => {
-    const calc = calculateTrade(input, stats.balance);
-    setResults(calc);
-  }, [input, stats.balance]);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
@@ -178,10 +174,6 @@ const App: React.FC = () => {
     if(confirm('آیا از پاک کردن تمام تاریخچه معاملات مطمئن هستید؟')) setHistory([]);
   };
 
-  const openMetaTrader = () => {
-    window.location.href = 'metatrader5://';
-  };
-
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-200 font-sans pb-10 transition-colors duration-300">
       
@@ -194,115 +186,58 @@ const App: React.FC = () => {
 
       <div className="p-4 md:p-8 flex items-center justify-center">
         <div className="w-full max-w-6xl">
-          
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 mt-4">
             
-            {/* Left Column: Form */}
+            {/* Left Column: Input Form */}
             <div className="lg:col-span-5 space-y-6">
-              
-              {/* Symbol Card */}
-              <div className="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm dark:shadow-lg transition-colors duration-300">
+              <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm transition-all">
                     <div className="flex flex-col gap-4">
-                      <label className="text-sm font-medium text-slate-600 dark:text-gray-400 flex items-center gap-2">
-                        <Activity size={16} />
-                        نماد معاملاتی
+                      <label className="text-xs font-bold text-slate-500 uppercase flex items-center gap-2">
+                        <Activity size={14} className="text-blue-500" />
+                        انتخاب دارایی
                       </label>
-                      
                       <select
                         name="symbol"
                         value={input.symbol}
                         onChange={handleInputChange}
-                        className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-4 py-3 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors"
+                        className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
                       >
                         <option value={SymbolType.US30}>US30 (Dow Jones)</option>
                         <option value={SymbolType.XAUUSD}>XAUUSD (Gold)</option>
                         <option value={SymbolType.BTCUSD}>BTCUSD (Bitcoin)</option>
                       </select>
-
                       <div className="grid grid-cols-2 gap-3">
-                        <button 
-                          onClick={() => setShowChart(true)}
-                          className="flex items-center justify-center gap-2 text-xs font-bold bg-blue-500/10 hover:bg-blue-500 text-blue-600 dark:text-blue-400 hover:text-white py-2.5 rounded-xl border border-blue-500/20 transition-all active:scale-95 shadow-sm"
-                        >
-                          <LineChart size={14} />
-                          مشاهده چارت
+                        <button onClick={() => setShowChart(true)} className="flex items-center justify-center gap-2 text-xs font-bold bg-blue-500/10 hover:bg-blue-500 text-blue-600 hover:text-white py-2.5 rounded-xl border border-blue-500/20 transition-all">
+                          <LineChart size={14} /> مشاهده چارت
                         </button>
-                        <button 
-                          onClick={openMetaTrader}
-                          className="flex items-center justify-center gap-2 text-xs font-bold bg-indigo-500/10 hover:bg-indigo-600 text-indigo-600 dark:text-indigo-400 hover:text-white py-2.5 rounded-xl border border-indigo-500/20 transition-all active:scale-95 shadow-sm"
-                        >
-                          <Terminal size={14} />
-                          اجرای MT5
+                        <button onClick={() => window.location.href = 'metatrader5://'} className="flex items-center justify-center gap-2 text-xs font-bold bg-indigo-500/10 hover:bg-indigo-600 text-indigo-600 hover:text-white py-2.5 rounded-xl border border-indigo-500/20 transition-all">
+                          <Terminal size={14} /> اجرای MT5
                         </button>
                       </div>
                     </div>
               </div>
 
-              {/* Trade Details Card */}
-              <div className="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm dark:shadow-lg space-y-6 transition-colors duration-300">
-                <div className="grid grid-cols-2 gap-4 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl">
-                  <button
-                    onClick={() => handleTypeSelect(TradeType.BUY)}
-                    className={`flex items-center justify-center gap-2 py-3 rounded-lg font-bold transition-all ${
-                      input.tradeType === TradeType.BUY
-                        ? 'bg-green-600 text-white shadow-lg shadow-green-900/50'
-                        : 'text-slate-500 dark:text-gray-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-700'
-                    }`}
-                  >
-                    <ArrowUpCircle size={20} />
-                    خرید (Long)
+              <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm space-y-6">
+                <div className="grid grid-cols-2 gap-4 p-1 bg-slate-100 dark:bg-slate-800 rounded-2xl">
+                  <button onClick={() => handleTypeSelect(TradeType.BUY)} className={`flex items-center justify-center gap-2 py-3 rounded-xl font-black transition-all ${input.tradeType === TradeType.BUY ? 'bg-green-600 text-white shadow-lg' : 'text-slate-500'}`}>
+                    <ArrowUpCircle size={20} /> خرید
                   </button>
-                  <button
-                    onClick={() => handleTypeSelect(TradeType.SELL)}
-                    className={`flex items-center justify-center gap-2 py-3 rounded-lg font-bold transition-all ${
-                      input.tradeType === TradeType.SELL
-                        ? 'bg-red-600 text-white shadow-lg shadow-red-900/50'
-                        : 'text-slate-500 dark:text-gray-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-700'
-                    }`}
-                  >
-                    <ArrowDownCircle size={20} />
-                    فروش (Short)
+                  <button onClick={() => handleTypeSelect(TradeType.SELL)} className={`flex items-center justify-center gap-2 py-3 rounded-xl font-black transition-all ${input.tradeType === TradeType.SELL ? 'bg-red-600 text-white shadow-lg' : 'text-slate-500'}`}>
+                    <ArrowDownCircle size={20} /> فروش
                   </button>
                 </div>
-
                 <div className="space-y-4">
-                  <InputField
-                    label="نقطه ورود (Entry Price)"
-                    name="entryPrice"
-                    value={input.entryPrice}
-                    onChange={handleInputChange}
-                    placeholder="مثلا 2030.50"
-                    icon={<BarChart2 size={16} />}
-                  />
+                  <InputField label="نقطه ورود" name="entryPrice" value={input.entryPrice} onChange={handleInputChange} icon={<BarChart2 size={16} />} />
                   <div className="grid grid-cols-2 gap-4">
-                    <InputField
-                      label="حد ضرر (Stop Loss)"
-                      name="stopLoss"
-                      value={input.stopLoss}
-                      onChange={handleInputChange}
-                      icon={<Scale size={16} className="text-red-500" />}
-                    />
-                    <InputField
-                      label="حد سود (Take Profit)"
-                      name="takeProfit"
-                      value={input.takeProfit}
-                      onChange={handleInputChange}
-                      icon={<Scale size={16} className="text-green-500" />}
-                    />
+                    <InputField label="حد ضرر (SL)" name="stopLoss" value={input.stopLoss} onChange={handleInputChange} icon={<Scale size={16} className="text-red-500" />} />
+                    <InputField label="حد سود (TP)" name="takeProfit" value={input.takeProfit} onChange={handleInputChange} icon={<Scale size={16} className="text-green-500" />} />
                   </div>
-                  <InputField
-                    label="حجم معامله (Lot Size)"
-                    name="lotSize"
-                    value={input.lotSize}
-                    onChange={handleInputChange}
-                    step="0.01"
-                    icon={<DollarSign size={16} />}
-                  />
+                  <InputField label="حجم (Lots)" name="lotSize" value={input.lotSize} onChange={handleInputChange} step="0.01" icon={<DollarSign size={16} />} />
                 </div>
               </div>
             </div>
 
-            {/* Right Column */}
+            {/* Right Column: Console & History */}
             <div className="lg:col-span-7 flex flex-col gap-6">
               <ResultsPanel 
                 results={results} 
@@ -310,32 +245,14 @@ const App: React.FC = () => {
                 onRecordTrade={handleRecordImmediateTrade}
                 onOpenPosition={handleOpenPosition}
               />
-              <OpenPositions 
-                positions={openPositions} 
-                onFinalize={handleFinalizeOpenPosition}
-                onEdit={handleEditOpenPosition}
-                onDelete={handleDeleteOpenPosition}
-              />
+              <OpenPositions positions={openPositions} onFinalize={handleFinalizeOpenPosition} onEdit={handleEditOpenPosition} onDelete={handleDeleteOpenPosition} />
               <TradeHistory history={history} onClearHistory={handleClearHistory} />
             </div>
-
           </div>
-          
-          <div className="mt-12 text-center text-slate-500 dark:text-slate-600 text-xs transition-colors">
-            <p>این ابزار صرفاً جهت محاسبات ریاضی است و پیشنهادی برای خرید یا فروش نیست.</p>
-          </div>
-
         </div>
       </div>
 
-      {/* TradingView Chart Modal */}
-      {showChart && (
-        <TradingViewChart 
-          symbol={input.symbol} 
-          theme={theme} 
-          onClose={() => setShowChart(false)} 
-        />
-      )}
+      {showChart && <TradingViewChart symbol={input.symbol} theme={theme} onClose={() => setShowChart(false)} />}
     </div>
   );
 };
