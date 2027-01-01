@@ -1,0 +1,1015 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NDS Trader AI — ترمینال تحلیلی</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-deep: #040812;
+      --bg: #080E1C;
+      --surface: #0D1527;
+      --card-top: rgba(23, 35, 58, 0.92);
+      --card-bottom: rgba(10, 17, 30, 0.96);
+      --bevel: #050912;
+      --border: rgba(43, 62, 92, 0.85);
+      --specular: rgba(255, 255, 255, 0.24);
+      --cyan: #2CE4FF;
+      --cyan-bg: rgba(44, 228, 255, 0.14);
+      --indigo: #6366F1;
+      --emerald: #00E59B;
+      --emerald-bg: rgba(0, 229, 155, 0.14);
+      --crimson: #FF4D6D;
+      --crimson-bg: rgba(255, 77, 109, 0.14);
+      --amber: #FFB547;
+      --amber-bg: rgba(255, 181, 71, 0.14);
+      --text: #F0F5FF;
+      --muted: #93A5C0;
+      --subtle: #64748B;
+      --radius: 20px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; }
+
+    body {
+      font-family: 'Vazirmatn', sans-serif;
+      color: var(--text);
+      background: linear-gradient(180deg, var(--bg-deep), var(--bg), #070D1B);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* پس‌زمینه عمق سه‌بعدی */
+    .ambient-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 82% 10%, rgba(30, 64, 175, 0.36), transparent 44%),
+        radial-gradient(circle at 14% 46%, rgba(8, 145, 178, 0.24), transparent 42%),
+        radial-gradient(circle at 50% 94%, rgba(99, 102, 241, 0.18), transparent 50%);
+      animation: drift 14s ease-in-out infinite alternate;
+    }
+    @keyframes drift {
+      from { transform: translate3d(0, 0, 0) scale(1); }
+      to { transform: translate3d(-12px, 10px, 0) scale(1.04); }
+    }
+    .grid-floor {
+      position: fixed;
+      left: 0; right: 0; bottom: 0;
+      height: 28vh;
+      z-index: 0;
+      pointer-events: none;
+      background-image:
+        linear-gradient(to right, rgba(44, 228, 255, 0.06) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(44, 228, 255, 0.06) 1px, transparent 1px);
+      background-size: 62px 34px;
+      transform: perspective(420px) rotateX(62deg);
+      transform-origin: bottom center;
+      mask-image: linear-gradient(to top, rgba(0,0,0,0.65), transparent);
+    }
+
+    /* ساختار ریسپانسیو */
+    .app-shell {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      min-height: 100vh;
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 12px;
+      gap: 14px;
+    }
+
+    /* نوار کناری شیشه‌ای دسکتاپ */
+    .side-rail {
+      display: none;
+      width: 220px;
+      flex-shrink: 0;
+      flex-direction: column;
+      gap: 6px;
+      padding: 14px 10px;
+      border-radius: 24px;
+      background: linear-gradient(180deg, var(--card-top), var(--card-bottom));
+      border: 1px solid var(--border);
+      border-top-color: var(--specular);
+      box-shadow: 0 3px 0 var(--bevel), 0 18px 36px rgba(0,0,0,0.58);
+      height: fit-content;
+      position: sticky;
+      top: 12px;
+    }
+
+    .rail-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 4px 6px 14px;
+      border-bottom: 1px solid rgba(43, 62, 92, 0.55);
+      margin-bottom: 6px;
+    }
+
+    .logo-3d {
+      width: 40px;
+      height: 40px;
+      border-radius: 13px;
+      display: grid;
+      place-items: center;
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 700;
+      font-size: 13px;
+      color: var(--cyan);
+      background: linear-gradient(145deg, rgba(44, 228, 255, 0.28), rgba(99, 102, 241, 0.3));
+      border: 1px solid rgba(44, 228, 255, 0.55);
+      box-shadow: 0 8px 18px rgba(44, 228, 255, 0.18), inset 0 1px 0 rgba(255,255,255,0.28);
+      flex-shrink: 0;
+    }
+
+    .nav-btn {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 15px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-family: 'Vazirmatn', sans-serif;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      text-align: right;
+    }
+    .nav-btn:hover { color: var(--text); background: rgba(255,255,255,0.04); }
+    .nav-btn.active {
+      color: var(--cyan);
+      background: linear-gradient(180deg, rgba(44, 228, 255, 0.24), var(--cyan-bg));
+      border-color: rgba(44, 228, 255, 0.45);
+      box-shadow: 0 8px 18px rgba(44, 228, 255, 0.15);
+    }
+
+    .content {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      padding-bottom: 92px;
+    }
+
+    /* داک شناور سه‌بعدی موبایل */
+    .bottom-dock {
+      position: fixed;
+      left: 12px;
+      right: 12px;
+      bottom: 10px;
+      z-index: 40;
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      gap: 4px;
+      padding: 6px;
+      border-radius: 26px;
+      background: linear-gradient(180deg, rgba(23, 35, 58, 0.94), rgba(9, 15, 28, 0.97));
+      border: 1px solid var(--border);
+      border-top-color: rgba(255,255,255,0.3);
+      box-shadow: 0 3px 0 var(--bevel), 0 18px 36px rgba(0,0,0,0.72), 0 0 24px rgba(44,228,255,0.12);
+      backdrop-filter: blur(14px);
+    }
+
+    .dock-item {
+      flex: 1;
+      min-height: 50px;
+      border: 1px solid transparent;
+      border-radius: 18px;
+      background: transparent;
+      color: var(--muted);
+      font-family: 'Vazirmatn', sans-serif;
+      font-size: 10px;
+      font-weight: 600;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      cursor: pointer;
+    }
+    .dock-item.active {
+      color: var(--cyan);
+      background: linear-gradient(180deg, rgba(44, 228, 255, 0.28), var(--cyan-bg));
+      border-color: rgba(44, 228, 255, 0.55);
+      box-shadow: 0 6px 14px rgba(44, 228, 255, 0.18);
+    }
+    .dock-item span.ico { font-size: 16px; line-height: 1; }
+
+    /* کارت سه‌بعدی */
+    .card-3d {
+      background: linear-gradient(180deg, var(--card-top), var(--card-bottom));
+      border: 1px solid var(--border);
+      border-top-color: var(--specular);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow:
+        0 3px 0 var(--bevel),
+        0 14px 32px rgba(0, 0, 0, 0.52),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(12px);
+    }
+
+    .hero-card { border-color: rgba(44, 228, 255, 0.36); }
+    .row-between { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
+    .row-gap { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .mono { font-family: 'JetBrains Mono', monospace; direction: ltr; unicode-bidi: embed; }
+    .muted { color: var(--muted); font-size: 12px; }
+    .title-lg { font-size: 20px; font-weight: 800; }
+    .title-md { font-size: 15px; font-weight: 700; color: var(--cyan); margin-bottom: 10px; }
+
+    .pill-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      border: 1px solid transparent;
+    }
+    .pill-live { color: var(--emerald); background: var(--emerald-bg); border-color: rgba(0,229,155,0.35); }
+    .pill-cyan { color: var(--cyan); background: var(--cyan-bg); border-color: rgba(44,228,255,0.35); }
+    .pill-warn { color: var(--amber); background: var(--amber-bg); border-color: rgba(255,181,71,0.35); }
+    .pill-err { color: var(--crimson); background: var(--crimson-bg); border-color: rgba(255,77,109,0.35); }
+
+    .dot {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: currentColor;
+      box-shadow: 0 0 8px currentColor;
+    }
+
+    .chip {
+      font-family: 'JetBrains Mono', 'Vazirmatn', sans-serif;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 7px 11px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(12, 20, 36, 0.88);
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+    .chip:hover { color: var(--text); border-color: rgba(44,228,255,0.45); }
+    .chip.active {
+      color: #03101B;
+      background: linear-gradient(180deg, #62ECFF, var(--cyan));
+      border-color: #A5F5FF;
+      box-shadow: 0 6px 14px rgba(44,228,255,0.26);
+    }
+
+    .chart-frame {
+      height: 490px;
+      border-radius: 18px;
+      overflow: hidden;
+      border: 1px solid rgba(44,228,255,0.28);
+      background: #0B101A;
+      margin-top: 10px;
+      box-shadow: inset 0 0 26px rgba(0,0,0,0.7);
+    }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 14px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+
+    .field label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+    .field input, .field select, .field textarea {
+      width: 100%;
+      padding: 9px 10px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: rgba(6, 11, 22, 0.92);
+      color: var(--text);
+      font-family: 'Vazirmatn', 'JetBrains Mono', sans-serif;
+      font-size: 13px;
+    }
+    .field input.num { font-family: 'JetBrains Mono', sans-serif; direction: ltr; text-align: left; }
+
+    .btn-primary {
+      padding: 10px 16px;
+      border: none;
+      border-radius: 12px;
+      font-family: 'Vazirmatn', sans-serif;
+      font-weight: 800;
+      font-size: 13px;
+      color: #03101B;
+      background: linear-gradient(180deg, #62ECFF, var(--cyan));
+      box-shadow: 0 3px 0 #0A7B96, 0 10px 20px rgba(44,228,255,0.24);
+      cursor: pointer;
+    }
+    .btn-outline {
+      padding: 9px 14px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: rgba(15, 23, 42, 0.78);
+      color: var(--text);
+      font-family: 'Vazirmatn', sans-serif;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-danger {
+      padding: 6px 10px;
+      border: 1px solid rgba(255,77,109,0.4);
+      border-radius: 10px;
+      background: var(--crimson-bg);
+      color: var(--crimson);
+      font-family: 'Vazirmatn', sans-serif;
+      font-size: 11px;
+      cursor: pointer;
+    }
+
+    .metric-box {
+      padding: 12px;
+      border-radius: 14px;
+      background: rgba(6, 11, 22, 0.78);
+      border: 1px solid rgba(43, 62, 92, 0.7);
+      text-align: center;
+    }
+    .metric-box span { display: block; font-size: 11px; color: var(--muted); }
+    .metric-box strong { display: block; margin-top: 4px; font-family: 'JetBrains Mono', sans-serif; font-size: 15px; }
+
+    .list-stack { display: flex; flex-direction: column; gap: 10px; }
+    .list-item {
+      padding: 13px;
+      border-radius: 16px;
+      background: linear-gradient(180deg, rgba(20, 31, 52, 0.85), rgba(9, 15, 28, 0.92));
+      border: 1px solid rgba(43, 62, 92, 0.75);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .list-item.clickable { cursor: pointer; }
+    .list-item.clickable:hover { border-color: rgba(44,228,255,0.55); }
+
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(6, 11, 22, 0.72);
+      border: 1px solid rgba(43, 62, 92, 0.6);
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .check-row input { accent-color: var(--cyan); width: 17px; height: 17px; }
+
+    .screen { display: none; flex-direction: column; gap: 14px; }
+    .screen.active { display: flex; }
+
+    .sheet-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(2, 6, 14, 0.72);
+      align-items: flex-end;
+      justify-content: center;
+      padding: 12px;
+    }
+    .sheet-backdrop.open { display: flex; }
+    .sheet-panel {
+      width: 100%;
+      max-width: 480px;
+      background: linear-gradient(180deg, #16223A, #0A1120);
+      border: 1px solid var(--border);
+      border-top-color: var(--specular);
+      border-radius: 24px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .toggle-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid rgba(43, 62, 92, 0.45);
+      gap: 12px;
+    }
+    .toggle-row:last-child { border-bottom: none; }
+    .toggle-row input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--cyan); }
+
+    @media (min-width: 860px) {
+      .side-rail { display: flex; }
+      .bottom-dock { display: none; }
+      .content { padding-bottom: 16px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="ambient-bg"></div>
+  <div class="grid-floor"></div>
+
+  <div class="app-shell">
+    <!-- نوار کناری دسکتاپ -->
+    <aside class="side-rail">
+      <div class="rail-brand">
+        <div class="logo-3d">NDS</div>
+        <div>
+          <div style="font-weight:800;font-size:15px;">NDS Trader AI</div>
+          <div class="muted" style="font-size:10px;">نسخه وب گیت‌هاب</div>
+        </div>
+      </div>
+      <button class="nav-btn active" data-route="dashboard">📊 داشبورد و چارت</button>
+      <button class="nav-btn" data-route="markets">📈 دیده‌بان بازارها</button>
+      <button class="nav-btn" data-route="nds">🧩 تحلیل NDS</button>
+      <button class="nav-btn" data-route="journal">📓 ژورنال معاملاتی</button>
+      <button class="nav-btn" data-route="backtest">🧪 بک‌تست شفاف</button>
+      <button class="nav-btn" data-route="risk">🛡️ مدیریت ریسک</button>
+      <button class="nav-btn" data-route="alerts">🔔 هشدارها</button>
+      <button class="nav-btn" data-route="settings">⚙️ تنظیمات</button>
+    </aside>
+
+    <main class="content">
+      <!-- ۱. داشبورد -->
+      <section class="screen active" id="screen-dashboard">
+        <div class="card-3d hero-card">
+          <div class="row-between">
+            <div>
+              <div class="row-gap">
+                <span class="title-lg mono" id="heroSymbol">US30</span>
+                <span class="pill-status pill-cyan" id="heroCategory">شاخص</span>
+                <span class="pill-status pill-live"><span class="dot"></span> ویجت رسمی TradingView</span>
+              </div>
+              <div class="muted" id="heroName" style="margin-top:4px;">شاخص داوجونز (Dow Jones Industrial Average)</div>
+            </div>
+            <div style="text-align:left;">
+              <div class="mono" style="font-size:12px;color:var(--cyan);" id="activeFeedLabel">CAPITALCOM:US30</div>
+              <div class="muted" id="clockLabel" style="font-size:11px;"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card-3d">
+          <div class="row-between" style="margin-bottom:8px;">
+            <div class="row-gap" id="feedChips"></div>
+            <div class="row-gap" id="tfChips">
+              <button class="chip" data-tf="1">1M</button>
+              <button class="chip" data-tf="5">5M</button>
+              <button class="chip active" data-tf="15">15M</button>
+              <button class="chip" data-tf="30">30M</button>
+              <button class="chip" data-tf="60">1H</button>
+              <button class="chip" data-tf="240">4H</button>
+              <button class="chip" data-tf="D">1D</button>
+              <button class="chip" data-tf="W">1W</button>
+            </div>
+          </div>
+          <div class="chart-frame" id="tvContainer"></div>
+          <div class="muted" style="margin-top:8px;">
+            منبع نمودار: TradingView (<span class="mono">s3.tradingview.com</span>) • داده‌های کندل و قیمت درون ویجت زنده و مستقیم از تریدینگ‌ویو بارگذاری می‌شوند.
+          </div>
+        </div>
+
+        <div class="grid-3">
+          <div class="metric-box">
+            <span>قواعد تأییدشده NDS</span>
+            <strong style="color:var(--emerald);" id="dashVerified">0</strong>
+          </div>
+          <div class="metric-box">
+            <span>تعداد ثبت ژورنال</span>
+            <strong style="color:var(--cyan);" id="dashJournalCount">0</strong>
+          </div>
+          <div class="metric-box">
+            <span>وضعیت سیگنال</span>
+            <strong style="color:var(--amber);" id="dashSignal">WAIT</strong>
+          </div>
+        </div>
+      </section>
+
+      <!-- ۲. دیده‌بان بازارها -->
+      <section class="screen" id="screen-markets">
+        <div class="card-3d">
+          <div class="row-between" style="margin-bottom:10px;">
+            <div>
+              <h2 class="title-md" style="margin:0;">دیده‌بان بازارها</h2>
+              <div class="muted">رمزارزها: قیمت زنده Binance Public API • شاخص/فارکس/طلا: چارت رسمی TradingView</div>
+            </div>
+            <button class="btn-outline" id="refreshQuotesBtn">🔄 بروزرسانی نرخ‌ها</button>
+          </div>
+          <div class="form-grid" style="margin-bottom:10px;">
+            <div class="field"><input type="text" id="marketSearch" placeholder="جستجوی نماد (مثلاً US30, BTC, XAU)..." /></div>
+          </div>
+          <div class="row-gap" id="catFilter">
+            <button class="chip active" data-cat="ALL">همه</button>
+            <button class="chip" data-cat="INDEX">شاخص‌ها</button>
+            <button class="chip" data-cat="FOREX">فارکس</button>
+            <button class="chip" data-cat="COMMODITY">کالا</button>
+            <button class="chip" data-cat="STOCK">سهام</button>
+            <button class="chip" data-cat="CRYPTO">رمزارز</button>
+          </div>
+        </div>
+        <div class="list-stack" id="watchlistContainer"></div>
+      </section>
+
+      <!-- ۳. تحلیل NDS -->
+      <section class="screen" id="screen-nds">
+        <div class="card-3d">
+          <h2 class="title-md">چک‌لیست ۴مرحله‌ای دقت بالای NDS</h2>
+          <div class="list-stack">
+            <label class="check-row"><input type="checkbox" class="nds-check" /> ۱. هم‌جهتی ساختار با تایم‌فریم بالاتر (وزن D1=3, H4=3, H1=2)</label>
+            <label class="check-row"><input type="checkbox" class="nds-check" /> ۲. تشکیل گره‌های معتبر (جلوگیری از اشتباه گرفتن نویز و سقف/کف‌های عادی)</label>
+            <label class="check-row"><input type="checkbox" class="nds-check" /> ۳. فعال بودن توالی Hook / Rally و ساختار Flag (ترجیحاً 123Flag) بدون نقض</label>
+            <label class="check-row"><input type="checkbox" class="nds-check" /> ۴. کاهش حجم در لگ اصلاحی (Z → F) و نسبت R:R قابل قبول</label>
+          </div>
+          <div id="ndsDecisionBox" style="margin-top:12px;padding:12px;border-radius:14px;text-align:center;font-weight:700;background:var(--amber-bg);color:var(--amber);border:1px solid rgba(255,181,71,0.35);">
+            وضعیت: WAIT — منتظر تأیید شروط ساختاری
+          </div>
+        </div>
+
+        <div class="card-3d">
+          <h2 class="title-md">کاتالوگ قواعد NDS (وضعیت واقعی)</h2>
+          <div class="list-stack" id="rulesContainer"></div>
+        </div>
+      </section>
+
+      <!-- ۴. ژورنال -->
+      <section class="screen" id="screen-journal">
+        <div class="card-3d">
+          <div class="row-between" style="margin-bottom:10px;">
+            <div>
+              <h2 class="title-md" style="margin:0;">ژورنال معاملاتی محلی</h2>
+              <div class="muted">ذخیره‌سازی واقعی روی مرورگر شما (localStorage)</div>
+            </div>
+            <button class="btn-outline" id="exportJournalBtn">⬇️ خروجی JSON</button>
+          </div>
+          <div class="form-grid">
+            <div class="field"><label>نماد</label><input type="text" id="jSymbol" value="US30" class="num" /></div>
+            <div class="field">
+              <label>جهت</label>
+              <select id="jDir"><option value="LONG">LONG (خرید)</option><option value="SHORT">SHORT (فروش)</option></select>
+            </div>
+            <div class="field"><label>نقطه ورود</label><input type="number" id="jEntry" class="num" step="any" placeholder="44000" /></div>
+            <div class="field"><label>حد ضرر (SL)</label><input type="number" id="jSl" class="num" step="any" placeholder="43800" /></div>
+            <div class="field"><label>نتیجه ($)</label><input type="number" id="jPnl" class="num" step="any" placeholder="250" /></div>
+            <div class="field">
+              <label>برچسب خطا</label>
+              <select id="jTag">
+                <option>بدون خطا</option><option>خلاف روند HTF</option><option>ورود زودهنگام</option><option>عدم رعایت استاپ</option><option>حجم بیش از حد</option>
+              </select>
+            </div>
+          </div>
+          <div class="field" style="margin-top:10px;"><label>یادداشت تحلیلی</label><textarea id="jNote" rows="2" placeholder="شرح ساختار Hook / Flag و دلیل ورود..."></textarea></div>
+          <button class="btn-primary" style="margin-top:10px;width:100%;" id="addJournalBtn">➕ ثبت معامله جدید</button>
+        </div>
+        <div class="list-stack" id="journalList"></div>
+      </section>
+
+      <!-- ۵. بک‌تست شفاف -->
+      <section class="screen" id="screen-backtest">
+        <div class="card-3d">
+          <h2 class="title-md">موتور بک‌تست تاریخی (بدون آمار ساختگی)</h2>
+          <p class="muted" style="line-height:1.8;">
+            در نسخه استاتیک گیت‌هاب، برای جلوگیری از نمایش نتایج ساختگی یا Look-Ahead Bias، هیچ منحنی سرمایه یا نرخ برد فرضی تولید نمی‌شود.
+            برای اجرای بک‌تست واقعی کندل‌به‌کندل NDS با داده‌های تاریخی، از اپلیکیشن اندرویدی <strong>NDS Trader AI</strong> (بخش بک‌تست متصل به کندل‌های واقعی) استفاده کنید یا فایل CSV معاملات خود را در ژورنال ثبت و تحلیل نمایید.
+          </p>
+        </div>
+      </section>
+
+      <!-- ۶. مدیریت ریسک -->
+      <section class="screen" id="screen-risk">
+        <div class="card-3d">
+          <h2 class="title-md">ماشین‌حساب مدیریت ریسک و سرمایه</h2>
+          <div class="form-grid">
+            <div class="field"><label>موجودی حساب ($)</label><input type="number" id="rBal" class="num" value="10000" /></div>
+            <div class="field"><label>درصد ریسک (%)</label><input type="number" id="rPct" class="num" value="1.0" step="0.1" /></div>
+            <div class="field"><label>نقطه ورود</label><input type="number" id="rEntry" class="num" value="44000" step="any" /></div>
+            <div class="field"><label>حد ضرر (SL)</label><input type="number" id="rSl" class="num" value="43800" step="any" /></div>
+            <div class="field"><label>حد سود ۱ (TP1)</label><input type="number" id="rTp1" class="num" value="44500" step="any" /></div>
+            <div class="field"><label>حداکثر افت روزانه (%)</label><input type="number" id="rMaxDaily" class="num" value="3.0" step="0.5" /></div>
+          </div>
+          <button class="btn-primary" style="margin-top:12px;width:100%;" id="calcRiskBtn">محاسبه دقیق</button>
+          <div class="grid-3" style="margin-top:12px;">
+            <div class="metric-box"><span>ریسک دلاری</span><strong id="outRiskUsd" style="color:var(--crimson);">$100.00</strong></div>
+            <div class="metric-box"><span>حجم واحد</span><strong id="outSize" style="color:var(--cyan);">0.50</strong></div>
+            <div class="metric-box"><span>نسبت R:R</span><strong id="outRR" style="color:var(--emerald);">1 : 2.50</strong></div>
+            <div class="metric-box"><span>سود TP1</span><strong id="outReward" style="color:var(--emerald);">$250.00</strong></div>
+            <div class="metric-box"><span>سقف افت روزانه</span><strong id="outDaily" style="color:var(--amber);">$300.00</strong></div>
+            <div class="metric-box"><span>ارزیابی R:R</span><strong id="outGrade" style="color:var(--emerald);">مناسب</strong></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ۷. هشدارها -->
+      <section class="screen" id="screen-alerts">
+        <div class="card-3d">
+          <h2 class="title-md">مرکز هشدارهای شخصی</h2>
+          <div class="form-grid">
+            <div class="field"><label>نماد</label><input type="text" id="aSymbol" value="US30" class="num" /></div>
+            <div class="field"><label>شرط یا سطح قیمتی</label><input type="text" id="aMsg" placeholder="مثلاً شکست سقف 44250 با 123Flag" /></div>
+          </div>
+          <button class="btn-primary" style="margin-top:10px;width:100%;" id="addAlertBtn">🔔 افزودن هشدار محلی</button>
+        </div>
+        <div class="list-stack" id="alertsList"></div>
+      </section>
+
+      <!-- ۸. تنظیمات -->
+      <section class="screen" id="screen-settings">
+        <div class="card-3d">
+          <h2 class="title-md">تنظیمات نمایش و زبان</h2>
+          <div class="toggle-row">
+            <div>
+              <div style="font-weight:700;font-size:13px;">اعداد فارسی (۱۲۳)</div>
+              <div class="muted">در صورت خاموش بودن از اعداد لاتین استفاده می‌شود.</div>
+            </div>
+            <input type="checkbox" id="optPersianDigits" checked />
+          </div>
+          <div class="toggle-row">
+            <div>
+              <div style="font-weight:700;font-size:13px;">تاریخ شمسی / جلالی</div>
+              <div class="muted">نمایش ساعت و تاریخ هجری شمسی در هدر و ژورنال.</div>
+            </div>
+            <input type="checkbox" id="optJalali" checked />
+          </div>
+        </div>
+        <div class="card-3d">
+          <h2 class="title-md">منابع داده و شفافیت</h2>
+          <p class="muted" style="line-height:1.9;">
+            • <strong>TradingView Widget:</strong> نمایش چارت زنده رسمی برای داوجونز (US30 / DJI)، شاخص‌ها، فارکس، طلا و سهام.<br/>
+            • <strong>Binance Public API:</strong> دریافت نرخ زنده ۲۴/۷ برای رمزارزها در دیده‌بان بازارها.<br/>
+            • هیچ داده یا آمار عملکرد جعلی در این ترمینال نمایش داده نمی‌شود.
+          </p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- داک شناور سه‌بعدی موبایل -->
+  <nav class="bottom-dock">
+    <button class="dock-item active" data-route="dashboard"><span class="ico">📊</span><span>داشبورد</span></button>
+    <button class="dock-item" data-route="markets"><span class="ico">📈</span><span>بازارها</span></button>
+    <button class="dock-item" data-route="nds"><span class="ico">🧩</span><span>NDS</span></button>
+    <button class="dock-item" data-route="journal"><span class="ico">📓</span><span>ژورنال</span></button>
+    <button class="dock-item" id="moreBtn"><span class="ico">⋯</span><span>بیشتر</span></button>
+  </nav>
+
+  <!-- منوی بیشتر موبایل -->
+  <div class="sheet-backdrop" id="moreSheet">
+    <div class="sheet-panel">
+      <div style="font-weight:800;font-size:15px;margin-bottom:4px;">سایر بخش‌های NDS Trader AI</div>
+      <button class="nav-btn" data-route="backtest">🧪 بک‌تست شفاف</button>
+      <button class="nav-btn" data-route="risk">🛡️ مدیریت ریسک</button>
+      <button class="nav-btn" data-route="alerts">🔔 هشدارها</button>
+      <button class="nav-btn" data-route="settings">⚙️ تنظیمات</button>
+      <button class="btn-outline" id="closeSheetBtn" style="margin-top:6px;">بستن</button>
+    </div>
+  </div>
+
+  <script>
+    const INSTRUMENTS = [
+      { symbol: 'US30', nameFa: 'شاخص داوجونز (Dow Jones)', cat: 'INDEX', catFa: 'شاخص', tv: 'CAPITALCOM:US30', alts: ['CAPITALCOM:US30', 'BLACKBULL:US30', 'OANDA:US30USD', 'TVC:DJI', 'AMEX:DIA'] },
+      { symbol: 'NAS100', nameFa: 'شاخص نزدک ۱۰۰', cat: 'INDEX', catFa: 'شاخص', tv: 'CAPITALCOM:US100', alts: ['CAPITALCOM:US100', 'TVC:NDX'] },
+      { symbol: 'SPX500', nameFa: 'شاخص S&P 500', cat: 'INDEX', catFa: 'شاخص', tv: 'CAPITALCOM:US500', alts: ['CAPITALCOM:US500', 'SP:SPX'] },
+      { symbol: 'XAUUSD', nameFa: 'انس جهانی طلا', cat: 'COMMODITY', catFa: 'کالا', tv: 'OANDA:XAUUSD', alts: ['OANDA:XAUUSD', 'TVC:GOLD'] },
+      { symbol: 'EURUSD', nameFa: 'جفت ارز یورو / دلار', cat: 'FOREX', catFa: 'فارکس', tv: 'OANDA:EURUSD', alts: ['OANDA:EURUSD', 'FX:EURUSD'] },
+      { symbol: 'AAPL', nameFa: 'سهام اپل (Apple)', cat: 'STOCK', catFa: 'سهام', tv: 'NASDAQ:AAPL', alts: ['NASDAQ:AAPL'] },
+      { symbol: 'BTCUSDT', nameFa: 'بیت‌کوین / تتر', cat: 'CRYPTO', catFa: 'رمزارز', tv: 'BINANCE:BTCUSDT', binance: 'BTCUSDT', alts: ['BINANCE:BTCUSDT'] },
+      { symbol: 'ETHUSDT', nameFa: 'اتریوم / تتر', cat: 'CRYPTO', catFa: 'رمزارز', tv: 'BINANCE:ETHUSDT', binance: 'ETHUSDT', alts: ['BINANCE:ETHUSDT'] },
+      { symbol: 'SOLUSDT', nameFa: 'سولانا / تتر', cat: 'CRYPTO', catFa: 'رمزارز', tv: 'BINANCE:SOLUSDT', binance: 'SOLUSDT', alts: ['BINANCE:SOLUSDT'] }
+    ];
+
+    const NDS_RULES = [
+      { id: 'NDS-01', name: 'شمارش گره‌ها و ادغام سقف/کف‌های برابر', status: 'VERIFIED', desc: 'تفکیک گره واقعی از نویز با ATR و لگ مخالف.' },
+      { id: 'NDS-02', name: 'شناسایی Hook (Type A / B)', status: 'VERIFIED', desc: 'اندازه‌گیری اصلاح نسبت به لگ T تا گره ۳.' },
+      { id: 'NDS-03', name: 'ساختار Flag و توالی 123Flag', status: 'VERIFIED', desc: 'بررسی مهار در T-A-Z-F و فیلتر حجم Z به F.' },
+      { id: 'NDS-04', name: 'قاعده کمکی ۸۶.۴٪', status: 'PROVISIONAL', desc: 'ابزار کمکی؛ به‌تنهایی سیگنال ورود صادر نمی‌کند.' },
+      { id: 'NDS-05', name: 'هم‌زمانی چندتایم‌فریمی (HTF)', status: 'VERIFIED', desc: 'وزن‌دهی غالب به D1، H4 و H1 برای تشخیص تعارض.' }
+    ];
+
+    let state = {
+      inst: INSTRUMENTS[0],
+      tvSymbol: INSTRUMENTS[0].tv,
+      tf: '15',
+      cat: 'ALL',
+      query: '',
+      quotes: {},
+      usePersian: JSON.parse(localStorage.getItem('nds_persian') ?? 'true'),
+      useJalali: JSON.parse(localStorage.getItem('nds_jalali') ?? 'true'),
+      journal: JSON.parse(localStorage.getItem('nds_journal') || '[]'),
+      alerts: JSON.parse(localStorage.getItem('nds_alerts') || '[]')
+    };
+
+    const toFaDigits = (str) => state.usePersian
+      ? String(str).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d])
+      : String(str);
+
+    const fmtDate = (ts = Date.now()) => {
+      try {
+        const locale = state.useJalali ? 'fa-IR-u-ca-persian' : 'fa-IR-u-ca-gregory';
+        return new Intl.DateTimeFormat(locale, { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).format(new Date(ts));
+      } catch {
+        return new Date(ts).toLocaleString('fa-IR');
+      }
+    };
+
+    function updateClock() {
+      document.getElementById('clockLabel').textContent = toFaDigits(fmtDate());
+    }
+
+    function navigate(route) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.getElementById('screen-' + route)?.classList.add('active');
+      document.querySelectorAll('[data-route]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.route === route);
+      });
+      document.getElementById('moreSheet').classList.remove('open');
+      if (route === 'dashboard') updateClock();
+    }
+
+    document.querySelectorAll('[data-route]').forEach(b => b.addEventListener('click', () => navigate(b.dataset.route)));
+    document.getElementById('moreBtn').addEventListener('click', () => document.getElementById('moreSheet').classList.add('open'));
+    document.getElementById('closeSheetBtn').addEventListener('click', () => document.getElementById('moreSheet').classList.remove('open'));
+
+    function renderFeedChips() {
+      const box = document.getElementById('feedChips');
+      box.innerHTML = '';
+      state.inst.alts.forEach(sym => {
+        const btn = document.createElement('button');
+        btn.className = 'chip' + (sym === state.tvSymbol ? ' active' : '');
+        btn.textContent = sym;
+        btn.onclick = () => {
+          state.tvSymbol = sym;
+          document.getElementById('activeFeedLabel').textContent = sym;
+          renderFeedChips();
+          renderTradingView();
+        };
+        box.appendChild(btn);
+      });
+    }
+
+    function renderTradingView() {
+      document.getElementById('heroSymbol').textContent = state.inst.symbol;
+      document.getElementById('heroCategory').textContent = state.inst.catFa;
+      document.getElementById('heroName').textContent = state.inst.nameFa;
+      document.getElementById('activeFeedLabel').textContent = state.tvSymbol;
+
+      const container = document.getElementById('tvContainer');
+      container.innerHTML = '';
+      const wrap = document.createElement('div');
+      wrap.className = 'tradingview-widget-container';
+      wrap.style.cssText = 'width:100%;height:100%';
+      const div = document.createElement('div');
+      div.className = 'tradingview-widget-container__widget';
+      div.style.cssText = 'width:100%;height:100%';
+      wrap.appendChild(div);
+      const s = document.createElement('script');
+      s.src = 'https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js';
+      s.async = true;
+      s.text = JSON.stringify({
+        autosize: true,
+        symbol: state.tvSymbol,
+        interval: state.tf,
+        timezone: 'Etc/UTC',
+        theme: 'dark',
+        style: '1',
+        locale: 'en',
+        backgroundColor: 'rgba(11, 16, 26, 1)',
+        gridColor: 'rgba(30, 42, 58, 0.45)',
+        allow_symbol_change: true,
+        hide_side_toolbar: true,
+        save_image: false,
+        calendar: false,
+        support_host: 'https://www.tradingview.com'
+      });
+      wrap.appendChild(s);
+      container.appendChild(wrap);
+    }
+
+    document.querySelectorAll('#tfChips .chip').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#tfChips .chip').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.tf = btn.dataset.tf;
+        renderTradingView();
+      });
+    });
+
+    async function fetchBinanceQuotes() {
+      const crypto = INSTRUMENTS.filter(i => i.binance);
+      await Promise.allSettled(crypto.map(async i => {
+        const res = await fetch(`https://api.binance.com/api/v3/ticker/24hr?symbol=${i.binance}`);
+        if (!res.ok) return;
+        const d = await res.json();
+        state.quotes[i.symbol] = { price: parseFloat(d.lastPrice), chg: parseFloat(d.priceChangePercent) };
+      }));
+      renderWatchlist();
+    }
+
+    function renderWatchlist() {
+      const el = document.getElementById('watchlistContainer');
+      const q = state.query.trim().toLowerCase();
+      const list = INSTRUMENTS.filter(i =>
+        (state.cat === 'ALL' || i.cat === state.cat) &&
+        (!q || i.symbol.toLowerCase().includes(q) || i.nameFa.toLowerCase().includes(q))
+      );
+      el.innerHTML = list.map(i => {
+        const qt = state.quotes[i.symbol];
+        const priceHtml = qt
+          ? `<div class="mono" style="font-weight:700;">${toFaDigits(qt.price.toFixed(2))}</div>
+             <div class="mono" style="font-size:11px;color:${qt.chg >= 0 ? 'var(--emerald)' : 'var(--crimson)'};">${qt.chg >= 0 ? '+' : ''}${toFaDigits(qt.chg.toFixed(2))}%</div>`
+          : `<span class="pill-status pill-live">چارت زنده TradingView</span>`;
+        return `<div class="list-item clickable" data-pick="${i.symbol}">
+          <div>
+            <div class="row-gap"><strong class="mono">${i.symbol}</strong><span class="pill-status pill-cyan">${i.catFa}</span></div>
+            <div class="muted" style="margin-top:4px;">${i.nameFa}</div>
+          </div>
+          <div style="text-align:left;">${priceHtml}</div>
+        </div>`;
+      }).join('') || `<div class="card-3d muted" style="text-align:center;">نمادی پیدا نشد.</div>`;
+
+      el.querySelectorAll('[data-pick]').forEach(row => row.onclick = () => {
+        const found = INSTRUMENTS.find(x => x.symbol === row.dataset.pick);
+        if (!found) return;
+        state.inst = found;
+        state.tvSymbol = found.tv;
+        renderFeedChips();
+        renderTradingView();
+        navigate('dashboard');
+      });
+    }
+
+    document.getElementById('marketSearch').addEventListener('input', e => { state.query = e.target.value; renderWatchlist(); });
+    document.getElementById('refreshQuotesBtn').addEventListener('click', fetchBinanceQuotes);
+    document.querySelectorAll('#catFilter .chip').forEach(btn => btn.addEventListener('click', () => {
+      document.querySelectorAll('#catFilter .chip').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.cat = btn.dataset.cat;
+      renderWatchlist();
+    }));
+
+    function renderRules() {
+      const box = document.getElementById('rulesContainer');
+      const verified = NDS_RULES.filter(r => r.status === 'VERIFIED').length;
+      document.getElementById('dashVerified').textContent = toFaDigits(verified);
+      box.innerHTML = NDS_RULES.map(r => {
+        const cls = r.status === 'VERIFIED' ? 'pill-live' : 'pill-warn';
+        return `<div class="list-item">
+          <div>
+            <div class="row-gap"><strong class="mono">${r.id}</strong><strong>${r.name}</strong></div>
+            <div class="muted" style="margin-top:4px;">${r.desc}</div>
+          </div>
+          <span class="pill-status ${cls}">${r.status}</span>
+        </div>`;
+      }).join('');
+    }
+
+    const checks = document.querySelectorAll('.nds-check');
+    checks.forEach(ch => ch.addEventListener('change', () => {
+      const n = [...checks].filter(c => c.checked).length;
+      const box = document.getElementById('ndsDecisionBox');
+      const dashSig = document.getElementById('dashSignal');
+      if (n === 4) {
+        box.textContent = `وضعیت: READY — تمام ${toFaDigits(4)} شرط NDS تأیید شد`;
+        box.style.cssText = 'margin-top:12px;padding:12px;border-radius:14px;text-align:center;font-weight:700;background:var(--emerald-bg);color:var(--emerald);border:1px solid rgba(0,229,155,0.45);';
+        dashSig.textContent = 'READY';
+        dashSig.style.color = 'var(--emerald)';
+      } else {
+        box.textContent = `وضعیت: WAIT — ${toFaDigits(n)} از ${toFaDigits(4)} شرط تأیید شده`;
+        box.style.cssText = 'margin-top:12px;padding:12px;border-radius:14px;text-align:center;font-weight:700;background:var(--amber-bg);color:var(--amber);border:1px solid rgba(255,181,71,0.35);';
+        dashSig.textContent = 'WAIT';
+        dashSig.style.color = 'var(--amber)';
+      }
+    }));
+
+    function renderJournal() {
+      localStorage.setItem('nds_journal', JSON.stringify(state.journal));
+      document.getElementById('dashJournalCount').textContent = toFaDigits(state.journal.length);
+      const list = document.getElementById('journalList');
+      list.innerHTML = state.journal.map((j, idx) => `
+        <div class="list-item">
+          <div>
+            <div class="row-gap">
+              <strong class="mono">${j.symbol}</strong>
+              <span class="pill-status ${j.dir === 'LONG' ? 'pill-live' : 'pill-err'}">${j.dir}</span>
+              <span class="pill-status pill-cyan">${j.tag}</span>
+            </div>
+            <div class="muted" style="margin-top:4px;">${toFaDigits(fmtDate(j.ts))} • ورود: <span class="mono">${toFaDigits(j.entry || '-')}</span> | SL: <span class="mono">${toFaDigits(j.sl || '-')}</span></div>
+            ${j.note ? `<div style="font-size:12px;margin-top:4px;">${j.note}</div>` : ''}
+          </div>
+          <div class="row-gap">
+            <strong class="mono" style="color:${Number(j.pnl) >= 0 ? 'var(--emerald)' : 'var(--crimson)'};">${Number(j.pnl) >= 0 ? '+' : ''}$${toFaDigits(Number(j.pnl || 0).toFixed(2))}</strong>
+            <button class="btn-danger" data-del-j="${idx}">حذف</button>
+          </div>
+        </div>
+      `).join('') || `<div class="card-3d muted" style="text-align:center;">هنوز معامله‌ای ثبت نشده است.</div>`;
+      list.querySelectorAll('[data-del-j]').forEach(b => b.onclick = () => {
+        state.journal.splice(Number(b.dataset.delJ), 1);
+        renderJournal();
+      });
+    }
+
+    document.getElementById('addJournalBtn').onclick = () => {
+      state.journal.unshift({
+        ts: Date.now(),
+        symbol: document.getElementById('jSymbol').value.trim().toUpperCase() || 'US30',
+        dir: document.getElementById('jDir').value,
+        entry: document.getElementById('jEntry').value,
+        sl: document.getElementById('jSl').value,
+        pnl: parseFloat(document.getElementById('jPnl').value || '0'),
+        tag: document.getElementById('jTag').value,
+        note: document.getElementById('jNote').value.trim()
+      });
+      document.getElementById('jNote').value = '';
+      renderJournal();
+    };
+
+    document.getElementById('exportJournalBtn').onclick = () => {
+      const blob = new Blob([JSON.stringify(state.journal, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'nds-journal.json';
+      a.click();
+    };
+
+    function calcRisk() {
+      const bal = parseFloat(document.getElementById('rBal').value) || 0;
+      const pct = parseFloat(document.getElementById('rPct').value) || 0;
+      const entry = parseFloat(document.getElementById('rEntry').value) || 0;
+      const sl = parseFloat(document.getElementById('rSl').value) || 0;
+      const tp1 = parseFloat(document.getElementById('rTp1').value) || 0;
+      const maxDaily = parseFloat(document.getElementById('rMaxDaily').value) || 0;
+
+      const riskUsd = bal * (pct / 100);
+      const stopDist = Math.abs(entry - sl);
+      const rewardDist = Math.abs(tp1 - entry);
+      const size = stopDist > 0 ? riskUsd / stopDist : 0;
+      const rr = stopDist > 0 ? rewardDist / stopDist : 0;
+
+      document.getElementById('outRiskUsd').textContent = '$' + toFaDigits(riskUsd.toFixed(2));
+      document.getElementById('outSize').textContent = toFaDigits(size.toFixed(2));
+      document.getElementById('outRR').textContent = toFaDigits('1 : ' + rr.toFixed(2));
+      document.getElementById('outReward').textContent = '$' + toFaDigits((size * rewardDist).toFixed(2));
+      document.getElementById('outDaily').textContent = '$' + toFaDigits((bal * maxDaily / 100).toFixed(2));
+      const grade = document.getElementById('outGrade');
+      grade.textContent = rr >= 2 ? 'مناسب' : rr >= 1.5 ? 'متوسط' : 'ضعیف';
+      grade.style.color = rr >= 2 ? 'var(--emerald)' : rr >= 1.5 ? 'var(--amber)' : 'var(--crimson)';
+    }
+    document.getElementById('calcRiskBtn').onclick = calcRisk;
+
+    function renderAlerts() {
+      localStorage.setItem('nds_alerts', JSON.stringify(state.alerts));
+      const list = document.getElementById('alertsList');
+      list.innerHTML = state.alerts.map((a, i) => `
+        <div class="list-item">
+          <div><strong class="mono">${a.symbol}</strong><div class="muted">${a.msg} • ${toFaDigits(fmtDate(a.ts))}</div></div>
+          <button class="btn-danger" data-del-a="${i}">حذف</button>
+        </div>
+      `).join('') || `<div class="card-3d muted" style="text-align:center;">هشداری ثبت نشده است.</div>`;
+      list.querySelectorAll('[data-del-a]').forEach(b => b.onclick = () => {
+        state.alerts.splice(Number(b.dataset.delA), 1);
+        renderAlerts();
+      });
+    }
+    document.getElementById('addAlertBtn').onclick = () => {
+      const msg = document.getElementById('aMsg').value.trim();
+      if (!msg) return;
+      state.alerts.unshift({ symbol: document.getElementById('aSymbol').value.trim().toUpperCase() || 'US30', msg, ts: Date.now() });
+      document.getElementById('aMsg').value = '';
+      renderAlerts();
+    };
+
+    const optP = document.getElementById('optPersianDigits');
+    const optJ = document.getElementById('optJalali');
+    optP.checked = state.usePersian;
+    optJ.checked = state.useJalali;
+    const applyPrefs = () => {
+      state.usePersian = optP.checked;
+      state.useJalali = optJ.checked;
+      localStorage.setItem('nds_persian', JSON.stringify(state.usePersian));
+      localStorage.setItem('nds_jalali', JSON.stringify(state.useJalali));
+      updateClock(); renderRules(); renderWatchlist(); renderJournal(); renderAlerts(); calcRisk();
+    };
+    optP.onchange = applyPrefs;
+    optJ.onchange = applyPrefs;
+
+    updateClock();
+    setInterval(updateClock, 30000);
+    renderFeedChips();
+    renderTradingView();
+    renderWatchlist();
+    fetchBinanceQuotes();
+    renderRules();
+    renderJournal();
+    renderAlerts();
+    calcRisk();
+  </script>
+</body>
+</html>
