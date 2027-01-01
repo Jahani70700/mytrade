@@ -1,0 +1,1286 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>NDS Trader AI — ترمینال تحلیلی</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-deep: #040812;
+      --bg: #080E1C;
+      --card-top: rgba(22, 34, 56, 0.94);
+      --card-bottom: rgba(10, 17, 30, 0.96);
+      --card-elevated: rgba(18, 28, 46, 0.95);
+      --bevel: #040811;
+      --border: rgba(45, 65, 96, 0.85);
+      --specular: rgba(255, 255, 255, 0.26);
+      --cyan: #2CE4FF;
+      --cyan-bg: rgba(44, 228, 255, 0.16);
+      --indigo: #6366F1;
+      --emerald: #00E59B;
+      --emerald-bg: rgba(0, 229, 155, 0.14);
+      --crimson: #FF4D6D;
+      --crimson-bg: rgba(255, 77, 109, 0.14);
+      --amber: #FFB547;
+      --amber-bg: rgba(255, 181, 71, 0.14);
+      --text: #F0F5FF;
+      --muted: #93A5C0;
+      --radius: 20px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body { height: 100%; }
+
+    body {
+      font-family: 'Vazirmatn', sans-serif;
+      color: var(--text);
+      background: linear-gradient(180deg, var(--bg-deep), var(--bg), #070D1B);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* پس‌زمینه عمق سه‌بعدی */
+    .ambient-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 82% 8%, rgba(30, 64, 175, 0.36), transparent 44%),
+        radial-gradient(circle at 14% 46%, rgba(8, 145, 178, 0.22), transparent 42%),
+        radial-gradient(circle at 50% 94%, rgba(99, 102, 241, 0.16), transparent 50%);
+    }
+    .grid-floor {
+      position: fixed;
+      left: 0; right: 0; bottom: 0;
+      height: 28vh;
+      z-index: 0;
+      pointer-events: none;
+      background-image:
+        linear-gradient(to right, rgba(44, 228, 255, 0.055) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(44, 228, 255, 0.055) 1px, transparent 1px);
+      background-size: 62px 34px;
+      transform: perspective(420px) rotateX(62deg);
+      transform-origin: bottom center;
+      mask-image: linear-gradient(to top, rgba(0,0,0,0.6), transparent);
+    }
+
+    /* اسکلت اصلی */
+    .app-shell {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      min-height: 100vh;
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 12px 14px;
+      gap: 14px;
+    }
+
+    /* نوار کناری شیشه‌ای (تبلت / دسکتاپ) */
+    .side-rail {
+      display: none;
+      width: 215px;
+      flex-shrink: 0;
+      flex-direction: column;
+      gap: 6px;
+      padding: 14px 10px;
+      border-radius: 24px;
+      background: linear-gradient(180deg, var(--card-top), var(--card-bottom));
+      border: 1px solid var(--border);
+      border-top-color: var(--specular);
+      box-shadow: 0 3px 0 var(--bevel), 0 18px 36px rgba(0,0,0,0.58);
+      height: fit-content;
+      position: sticky;
+      top: 12px;
+    }
+
+    .rail-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 4px 6px 14px;
+      border-bottom: 1px solid rgba(45, 65, 96, 0.55);
+      margin-bottom: 6px;
+    }
+    .logo-3d {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 700;
+      font-size: 12px;
+      color: var(--cyan);
+      background: linear-gradient(145deg, rgba(44, 228, 255, 0.28), rgba(99, 102, 241, 0.3));
+      border: 1px solid rgba(44, 228, 255, 0.55);
+      box-shadow: 0 6px 16px rgba(44, 228, 255, 0.18), inset 0 1px 0 rgba(255,255,255,0.28);
+      flex-shrink: 0;
+    }
+
+    .nav-btn {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 14px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-family: 'Vazirmatn', sans-serif;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      text-align: right;
+    }
+    .nav-btn svg { width: 19px; height: 19px; flex-shrink: 0; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+    .nav-btn:hover { color: var(--text); background: rgba(255,255,255,0.04); }
+    .nav-btn.active {
+      color: var(--cyan);
+      background: linear-gradient(180deg, rgba(44, 228, 255, 0.22), var(--cyan-bg));
+      border-color: rgba(44, 228, 255, 0.45);
+      box-shadow: 0 6px 16px rgba(44, 228, 255, 0.14);
+    }
+
+    .content {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+    }
+
+    /* داک شناور سه‌بعدی موبایل (مطابق MainApp.kt) */
+    .bottom-dock-wrap {
+      position: fixed;
+      left: 12px;
+      right: 12px;
+      bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+      z-index: 40;
+    }
+    .bottom-dock-bevel {
+      height: 66px;
+      border-radius: 26px;
+      background: var(--bevel);
+      padding-bottom: 2px;
+      box-shadow: 0 18px 36px rgba(0, 0, 0, 0.82), 0 0 26px rgba(44, 228, 255, 0.16);
+    }
+    .bottom-dock {
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-evenly;
+      gap: 4px;
+      padding: 4px 6px;
+      border-radius: 26px;
+      background: linear-gradient(180deg, rgba(21, 33, 55, 0.96), rgba(9, 15, 28, 0.98));
+      border: 1px solid rgba(55, 78, 114, 0.78);
+      border-top-color: rgba(255, 255, 255, 0.28);
+      backdrop-filter: blur(20px);
+    }
+    .dock-item {
+      flex: 1;
+      height: 52px;
+      border: 1px solid transparent;
+      border-radius: 18px;
+      background: transparent;
+      color: var(--muted);
+      font-family: 'Vazirmatn', sans-serif;
+      font-size: 10px;
+      font-weight: 500;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+    .dock-item svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+    .dock-item.active {
+      color: var(--cyan);
+      font-weight: 700;
+      background: linear-gradient(180deg, rgba(44, 228, 255, 0.26), var(--cyan-bg));
+      border-color: rgba(44, 228, 255, 0.58);
+      box-shadow: 0 6px 14px rgba(44, 228, 255, 0.18);
+    }
+
+    /* کارت شیشه‌ای سه‌بعدی (TerminalCard) */
+    .card-bevel {
+      border-radius: var(--radius);
+      background: var(--bevel);
+      padding-bottom: 3px;
+      box-shadow: 0 14px 30px rgba(0, 0, 0, 0.58);
+    }
+    .card-3d {
+      border-radius: var(--radius);
+      background: linear-gradient(180deg, var(--card-top), var(--card-bottom));
+      border: 1px solid var(--border);
+      border-top-color: var(--specular);
+      padding: 15px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+    .card-hero .card-3d { border-color: rgba(44, 228, 255, 0.36); border-top-color: rgba(155, 243, 255, 0.52); }
+
+    /* هدر ابزار (مطابق DashboardScreen.kt) */
+    .hero-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+    .hero-symbol-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: nowrap;
+    }
+    .hero-symbol { font-family: 'JetBrains Mono', monospace; font-size: 19px; font-weight: 700; color: var(--text); direction: ltr; }
+    .hero-name { font-size: 12px; color: var(--muted); margin-top: 3px; }
+    .hero-right-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+    .hero-price { font-family: 'JetBrains Mono', monospace; font-size: 17px; font-weight: 700; color: var(--cyan); direction: ltr; }
+    .icon-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      border: 1px solid rgba(44, 228, 255, 0.2);
+      background: rgba(15, 24, 42, 0.72);
+      color: var(--cyan);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+    }
+    .icon-btn svg { width: 19px; height: 19px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .hero-status-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-top: 12px;
+      flex-wrap: wrap;
+    }
+    .hero-source-note {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 6px;
+      line-height: 1.6;
+    }
+
+    /* نشان‌های وضعیت (StatusPill) */
+    .pill-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      border: 1px solid transparent;
+      white-space: nowrap;
+    }
+    .pill-live { color: var(--emerald); background: var(--emerald-bg); border-color: rgba(0,229,155,0.38); }
+    .pill-cyan { color: var(--cyan); background: var(--cyan-bg); border-color: rgba(44,228,255,0.38); }
+    .pill-warn { color: var(--amber); background: var(--amber-bg); border-color: rgba(255,181,71,0.38); }
+    .pill-err { color: var(--crimson); background: var(--crimson-bg); border-color: rgba(255,77,109,0.38); }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; box-shadow: 0 0 8px currentColor; }
+
+    /* ردیف‌های اسکرول افقی بدون شکستن خط */
+    .h-scroll {
+      display: flex;
+      flex-wrap: nowrap;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      padding-bottom: 2px;
+    }
+    .h-scroll::-webkit-scrollbar { display: none; }
+
+    .chip {
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: 'Vazirmatn', 'JetBrains Mono', sans-serif;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 7px 13px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: rgba(15, 24, 42, 0.88);
+      color: var(--text);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.16s ease;
+    }
+    .chip svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .chip.mono { font-family: 'JetBrains Mono', monospace; font-size: 11px; direction: ltr; padding: 7px 11px; }
+    .chip.active {
+      color: #03101B;
+      font-weight: 700;
+      background: linear-gradient(180deg, #62ECFF, var(--cyan));
+      border-color: #A5F5FF;
+      box-shadow: 0 4px 12px rgba(44, 228, 255, 0.25);
+    }
+    .chip.active-green {
+      color: #02160E;
+      font-weight: 700;
+      background: linear-gradient(180deg, #3AF5B5, var(--emerald));
+      border-color: #96FCD7;
+    }
+
+    /* قاب سه‌بعدی چارت */
+    .chart-bevel {
+      height: 410px;
+      border-radius: 20px;
+      background: #060A13;
+      border: 1px solid rgba(44, 228, 255, 0.26);
+      border-top-color: rgba(255, 255, 255, 0.34);
+      overflow: hidden;
+      box-shadow: 0 14px 30px rgba(0, 0, 0, 0.66), 0 0 22px rgba(44, 228, 255, 0.08);
+      position: relative;
+    }
+    #ndsCanvasWrap {
+      width: 100%;
+      height: 100%;
+      display: none;
+      flex-direction: column;
+      background: linear-gradient(180deg, #040812, #080E1C);
+    }
+    .ohlc-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 10px;
+      background: rgba(15, 23, 42, 0.8);
+      border-bottom: 1px solid rgba(45, 65, 96, 0.6);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      direction: ltr;
+    }
+    #ndsCanvas { width: 100%; flex: 1; display: block; touch-action: none; }
+    .canvas-empty {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 20px;
+      gap: 10px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.8;
+    }
+
+    .info-box {
+      padding: 9px 12px;
+      border-radius: 12px;
+      background: var(--card-elevated);
+      border: 1px solid rgba(45, 65, 96, 0.75);
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.7;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .section-title-wrap { display: flex; align-items: center; gap: 9px; font-weight: 700; font-size: 14px; }
+    .ico-badge {
+      width: 30px; height: 30px; border-radius: 9px;
+      display: grid; place-items: center;
+      background: linear-gradient(145deg, rgba(44, 228, 255, 0.25), rgba(14, 26, 46, 0.95));
+      border: 1px solid rgba(255,255,255,0.2);
+      color: var(--cyan);
+      box-shadow: 0 4px 10px rgba(0,0,0,0.45);
+    }
+    .ico-badge svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+    .mono { font-family: 'JetBrains Mono', monospace; direction: ltr; unicode-bidi: embed; }
+    .muted { color: var(--muted); font-size: 12px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 10px; }
+
+    .metric-box {
+      padding: 11px 8px;
+      border-radius: 14px;
+      background: rgba(6, 11, 22, 0.78);
+      border: 1px solid rgba(45, 65, 96, 0.7);
+      text-align: center;
+    }
+    .metric-box span { display: block; font-size: 10px; color: var(--muted); }
+    .metric-box strong { display: block; margin-top: 4px; font-family: 'JetBrains Mono', monospace; font-size: 14px; }
+
+    .field label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+    .field input, .field select, .field textarea {
+      width: 100%; padding: 9px 10px; border-radius: 11px;
+      border: 1px solid var(--border); background: rgba(6, 11, 22, 0.92);
+      color: var(--text); font-family: 'Vazirmatn', 'JetBrains Mono', sans-serif; font-size: 13px;
+    }
+    .field input.num { font-family: 'JetBrains Mono', sans-serif; direction: ltr; text-align: left; }
+
+    .btn-primary {
+      padding: 11px 16px; border: none; border-radius: 12px;
+      font-family: 'Vazirmatn', sans-serif; font-weight: 800; font-size: 13px;
+      color: #03101B; background: linear-gradient(180deg, #62ECFF, var(--cyan));
+      box-shadow: 0 3px 0 #0A7B96, 0 8px 18px rgba(44,228,255,0.22); cursor: pointer;
+    }
+    .btn-outline {
+      padding: 8px 13px; border: 1px solid var(--border); border-radius: 11px;
+      background: rgba(15, 24, 42, 0.85); color: var(--text);
+      font-family: 'Vazirmatn', sans-serif; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .btn-danger {
+      padding: 6px 10px; border: 1px solid rgba(255,77,109,0.4); border-radius: 10px;
+      background: var(--crimson-bg); color: var(--crimson);
+      font-family: 'Vazirmatn', sans-serif; font-size: 11px; cursor: pointer;
+    }
+
+    .list-stack { display: flex; flex-direction: column; gap: 10px; }
+    .list-item {
+      padding: 13px; border-radius: 16px;
+      background: linear-gradient(180deg, rgba(20, 31, 52, 0.88), rgba(9, 15, 28, 0.94));
+      border: 1px solid rgba(45, 65, 96, 0.78);
+      border-top-color: rgba(255, 255, 255, 0.16);
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.35);
+    }
+    .list-item.clickable { cursor: pointer; }
+    .list-item.clickable:hover, .list-item.selected { border-color: rgba(44, 228, 255, 0.6); }
+
+    .check-row {
+      display: flex; align-items: center; gap: 10px; padding: 10px 12px;
+      border-radius: 12px; background: rgba(6, 11, 22, 0.72);
+      border: 1px solid rgba(45, 65, 96, 0.6); font-size: 13px; cursor: pointer;
+    }
+    .check-row input { accent-color: var(--cyan); width: 17px; height: 17px; }
+
+    .screen { display: none; flex-direction: column; gap: 12px; }
+    .screen.active { display: flex; }
+
+    .toggle-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 11px 0; border-bottom: 1px solid rgba(45, 65, 96, 0.45); gap: 12px;
+    }
+    .toggle-row:last-child { border-bottom: none; }
+    .toggle-row input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--cyan); }
+
+    .sheet-backdrop {
+      display: none; position: fixed; inset: 0; z-index: 60;
+      background: rgba(2, 6, 14, 0.72); align-items: flex-end; justify-content: center; padding: 12px;
+    }
+    .sheet-backdrop.open { display: flex; }
+    .sheet-panel {
+      width: 100%; max-width: 480px;
+      background: linear-gradient(180deg, #15223B, #0A1120);
+      border: 1px solid var(--border); border-top-color: var(--specular);
+      border-radius: 24px; padding: 18px; display: flex; flex-direction: column; gap: 8px;
+    }
+
+    @media (min-width: 820px) {
+      .side-rail { display: flex; }
+      .bottom-dock-wrap { display: none; }
+      .content { padding-bottom: 18px; }
+      .chart-bevel { height: 470px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="ambient-bg"></div>
+  <div class="grid-floor"></div>
+
+  <!-- SVG Icon Sprite -->
+  <svg width="0" height="0" style="position:absolute">
+    <defs>
+      <g id="ico-dashboard"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></g>
+      <g id="ico-candles"><path d="M6 4v16M12 6v12M18 3v18"/><rect x="4" y="8" width="4" height="7" rx="1" fill="currentColor" stroke="none"/><rect x="10" y="9" width="4" height="5" rx="1"/><rect x="16" y="7" width="4" height="8" rx="1" fill="currentColor" stroke="none"/></g>
+      <g id="ico-layers"><polygon points="12 3 3 8 12 13 21 8 12 3"/><polyline points="3 13 12 18 21 13"/><polyline points="3 17.5 12 22.5 21 17.5"/></g>
+      <g id="ico-book"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M6.5 19H20v2H6.5"/></g>
+      <g id="ico-more"><circle cx="5" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="19" cy="12" r="1.6" fill="currentColor"/></g>
+      <g id="ico-analytics"><path d="M4 20V10M10 20V4M16 20v-7M20 20H4"/></g>
+      <g id="ico-shield"><path d="M12 3l8 3.5v6c0 5-3.4 8.2-8 9.5-4.6-1.3-8-4.5-8-9.5v-6L12 3z"/></g>
+      <g id="ico-bell"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></g>
+      <g id="ico-settings"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></g>
+      <g id="ico-refresh"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></g>
+      <g id="ico-invert"><path d="M7 10l5-5 5 5M7 14l5 5 5-5"/></g>
+      <g id="ico-line"><line x1="4" y1="12" x2="20" y2="12"/><circle cx="7" cy="12" r="2"/><circle cx="17" cy="12" r="2"/></g>
+      <g id="ico-trash"><polyline points="3 6 5 6 21 6"/><path d="M8 6V4h8v2M6 6l1 14h10l1-14"/></g>
+    </defs>
+  </svg>
+
+  <div class="app-shell">
+    <!-- نوار کناری دسکتاپ -->
+    <aside class="side-rail">
+      <div class="rail-brand">
+        <div class="logo-3d">NDS</div>
+        <div>
+          <div style="font-weight:800;font-size:14px;">NDS Trader AI</div>
+          <div class="muted" style="font-size:10px;">ترمینال تحلیلی</div>
+        </div>
+      </div>
+      <button class="nav-btn active" data-route="dashboard"><svg viewBox="0 0 24 24"><use href="#ico-dashboard"/></svg>داشبورد</button>
+      <button class="nav-btn" data-route="markets"><svg viewBox="0 0 24 24"><use href="#ico-candles"/></svg>بازارها</button>
+      <button class="nav-btn" data-route="nds"><svg viewBox="0 0 24 24"><use href="#ico-layers"/></svg>تحلیل NDS</button>
+      <button class="nav-btn" data-route="journal"><svg viewBox="0 0 24 24"><use href="#ico-book"/></svg>ژورنال</button>
+      <button class="nav-btn" data-route="backtest"><svg viewBox="0 0 24 24"><use href="#ico-analytics"/></svg>بک‌تست</button>
+      <button class="nav-btn" data-route="risk"><svg viewBox="0 0 24 24"><use href="#ico-shield"/></svg>ریسک</button>
+      <button class="nav-btn" data-route="alerts"><svg viewBox="0 0 24 24"><use href="#ico-bell"/></svg>هشدارها</button>
+      <button class="nav-btn" data-route="settings"><svg viewBox="0 0 24 24"><use href="#ico-settings"/></svg>تنظیمات</button>
+    </aside>
+
+    <main class="content">
+      <!-- ۱. داشبورد (چیدمان هم‌شکل اپلیکیشن اندروید) -->
+      <section class="screen active" id="screen-dashboard">
+        <div class="card-bevel card-hero">
+          <div class="card-3d">
+            <div class="hero-top">
+              <div>
+                <div class="hero-symbol-row">
+                  <span class="hero-symbol" id="heroSymbol">US30</span>
+                  <span class="pill-status pill-cyan" id="heroCategory">شاخص</span>
+                </div>
+                <div class="hero-name" id="heroName">شاخص داوجونز (Dow Jones)</div>
+              </div>
+              <div class="hero-right-actions">
+                <div style="text-align:left;margin-left:4px;">
+                  <div class="hero-price" id="heroPrice">---</div>
+                  <div class="muted" id="heroMarketStatus" style="font-size:10px;">TradingView</div>
+                </div>
+                <button class="icon-btn" id="refreshBtn" title="بروزرسانی داده بازار">
+                  <svg viewBox="0 0 24 24"><use href="#ico-refresh"/></svg>
+                </button>
+              </div>
+            </div>
+            <div class="hero-status-row">
+              <span class="pill-status pill-live" id="heroConnBadge"><span class="dot"></span>ویجت رسمی TradingView</span>
+              <span class="mono muted" id="activeFeedLabel" style="font-size:11px;">CAPITALCOM:US30</span>
+            </div>
+            <div class="hero-source-note" id="heroSourceNote">
+              منبع نمودار: TradingView (s3.tradingview.com) | تاریخ: <span id="clockInline"></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- دکمه‌های انتخاب منبع نمودار -->
+        <div class="h-scroll" id="sourceToggleRow">
+          <button class="chip active" data-src="TV">چارت زنده TradingView</button>
+          <button class="chip" data-src="CANVAS">بوم تحلیلی NDS</button>
+        </div>
+
+        <!-- تایم‌فریم‌ها در یک ردیف افقی تمیز بدون شکستن خط -->
+        <div class="h-scroll" id="tfChips" dir="ltr">
+          <button class="chip mono" data-tf="1">1M</button>
+          <button class="chip mono" data-tf="5">5M</button>
+          <button class="chip mono active" data-tf="15">15M</button>
+          <button class="chip mono" data-tf="30">30M</button>
+          <button class="chip mono" data-tf="60">1H</button>
+          <button class="chip mono" data-tf="240">4H</button>
+          <button class="chip mono" data-tf="D">1D</button>
+          <button class="chip mono" data-tf="W">1W</button>
+        </div>
+
+        <!-- قاب چارت سه‌بعدی -->
+        <div class="chart-bevel">
+          <div id="tvContainer" style="width:100%;height:100%;"></div>
+          <div id="ndsCanvasWrap">
+            <div class="ohlc-bar" id="ohlcBar">
+              <span style="color:var(--muted)">Binance Real Candles</span>
+              <span id="ohlcText" style="color:var(--cyan)">---</span>
+            </div>
+            <canvas id="ndsCanvas"></canvas>
+            <div class="canvas-empty" id="canvasEmpty" style="display:none;"></div>
+          </div>
+        </div>
+
+        <!-- نوار ابزار بوم تحلیلی NDS -->
+        <div class="h-scroll" id="canvasToolbar" style="display:none;">
+          <button class="chip" id="btnInvert"><svg viewBox="0 0 24 24"><use href="#ico-invert"/></svg>معکوس</button>
+          <button class="chip" id="btnHline"><svg viewBox="0 0 24 24"><use href="#ico-line"/></svg>خط افقی</button>
+          <button class="chip" id="btnClearDraw" style="color:var(--crimson);"><svg viewBox="0 0 24 24"><use href="#ico-trash"/></svg>پاک کردن</button>
+        </div>
+
+        <!-- فیدهای جایگزین زیر چارت (مطابق DashboardScreen.kt) -->
+        <div class="h-scroll" id="feedChipsRow">
+          <span class="muted" style="font-size:11px;flex-shrink:0;">منبع نماد:</span>
+          <div class="h-scroll" id="feedChips"></div>
+        </div>
+
+        <div class="info-box" id="chartInfoBox">
+          این چارت به‌صورت رسمی از سایت TradingView بارگذاری می‌شود. در تب «بوم تحلیلی NDS»، کندل‌های واقعی رمزارزها مستقیماً از Binance Public API دریافت می‌شوند؛ برای شاخص‌ها مثل داوجونز (US30) می‌توانید از چارت زنده TradingView یا اپلیکیشن اندرویدی متصل به Yahoo Finance استفاده کنید.
+        </div>
+
+        <!-- خلاصه وضعیت تصمیم و ریسک -->
+        <div class="card-bevel">
+          <div class="card-3d">
+            <div class="section-head">
+              <div class="section-title-wrap">
+                <div class="ico-badge"><svg viewBox="0 0 24 24"><use href="#ico-layers"/></svg></div>
+                <span>خلاصه وضعیت ترمینال</span>
+              </div>
+              <span class="pill-status pill-warn" id="dashSignalPill">WAIT</span>
+            </div>
+            <div class="grid-3">
+              <div class="metric-box"><span>قواعد تأییدشده</span><strong id="dashVerified" style="color:var(--emerald)">4</strong></div>
+              <div class="metric-box"><span>ثبت ژورنال</span><strong id="dashJournalCount" style="color:var(--cyan)">0</strong></div>
+              <div class="metric-box"><span>هشدارهای فعال</span><strong id="dashAlertCount" style="color:var(--amber)">0</strong></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ۲. دیده‌بان بازارها -->
+      <section class="screen" id="screen-markets">
+        <div class="card-bevel">
+          <div class="card-3d">
+            <div class="section-head">
+              <div class="section-title-wrap">
+                <div class="ico-badge"><svg viewBox="0 0 24 24"><use href="#ico-candles"/></svg></div>
+                <span>دیده‌بان بازارها</span>
+              </div>
+              <button class="btn-outline" id="refreshQuotesBtn">بروزرسانی</button>
+            </div>
+            <div class="field" style="margin-bottom:10px;">
+              <input type="text" id="marketSearch" placeholder="جستجوی نماد (US30, BTC, XAU)..." />
+            </div>
+            <div class="h-scroll" id="catFilter">
+              <button class="chip active" data-cat="ALL">همه</button>
+              <button class="chip" data-cat="INDEX">شاخص</button>
+              <button class="chip" data-cat="FOREX">فارکس</button>
+              <button class="chip" data-cat="COMMODITY">کالا</button>
+              <button class="chip" data-cat="STOCK">سهام</button>
+              <button class="chip" data-cat="CRYPTO">رمزارز</button>
+            </div>
+          </div>
+        </div>
+        <div class="list-stack" id="watchlistContainer"></div>
+      </section>
+
+      <!-- ۳. تحلیل NDS -->
+      <section class="screen" id="screen-nds">
+        <div class="card-bevel">
+          <div class="card-3d">
+            <div class="section-head">
+              <div class="section-title-wrap">
+                <div class="ico-badge"><svg viewBox="0 0 24 24"><use href="#ico-layers"/></svg></div>
+                <span>چک‌لیست ۴مرحله‌ای دقت بالای NDS</span>
+              </div>
+            </div>
+            <div class="list-stack">
+              <label class="check-row"><input type="checkbox" class="nds-check" /> ۱. هم‌جهتی ساختار با تایم‌فریم بالاتر (وزن D1=3, H4=3, H1=2)</label>
+              <label class="check-row"><input type="checkbox" class="nds-check" /> ۲. گره‌های تأییدشده و ادغام سقف/کف برابر با ATR</label>
+              <label class="check-row"><input type="checkbox" class="nds-check" /> ۳. ساختار Hook / Rally و 123Flag فعال و بدون نقض</label>
+              <label class="check-row"><input type="checkbox" class="nds-check" /> ۴. کاهش حجم در لگ اصلاحی (Z → F) و R:R معتبر</label>
+            </div>
+            <div id="ndsDecisionBox" style="margin-top:12px;padding:11px;border-radius:12px;text-align:center;font-weight:700;font-size:13px;background:var(--amber-bg);color:var(--amber);border:1px solid rgba(255,181,71,0.35);">
+              وضعیت: WAIT — منتظر تکمیل تأییدهای ساختاری
+            </div>
+          </div>
+        </div>
+        <div class="card-bevel">
+          <div class="card-3d">
+            <div class="section-head">
+              <div class="section-title-wrap">
+                <div class="ico-badge"><svg viewBox="0 0 24 24"><use href="#ico-book"/></svg></div>
+                <span>کاتالوگ قواعد NDS</span>
+              </div>
+            </div>
+            <div class="list-stack" id="rulesContainer"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ۴. ژورنال -->
+      <section class="screen" id="screen-journal">
+        <div class="card-bevel">
+          <div class="card-3d">
+            <div class="section-head">
+              <div class="section-title-wrap">
+                <div class="ico-badge"><svg viewBox="0 0 24 24"><use href="#ico-book"/></svg></div>
+                <span>ژورنال معاملاتی محلی</span>
+              </div>
+              <button class="btn-outline" id="exportJournalBtn">خروجی JSON</button>
+            </div>
+            <div class="form-grid">
+              <div class="field"><label>نماد</label><input type="text" id="jSymbol" value="US30" class="num" /></div>
+              <div class="field"><label>جهت</label><select id="jDir"><option value="LONG">LONG</option><option value="SHORT">SHORT</option></select></div>
+              <div class="field"><label>ورود</label><input type="number" id="jEntry" class="num" step="any" /></div>
+              <div class="field"><label>SL</label><input type="number" id="jSl" class="num" step="any" /></div>
+              <div class="field"><label>نتیجه ($)</label><input type="number" id="jPnl" class="num" step="any" /></div>
+              <div class="field"><label>خطا</label><select id="jTag"><option>بدون خطا</option><option>خلاف روند HTF</option><option>ورود زودهنگام</option><option>عدم رعایت استاپ</option><option>حجم بیش از حد</option></select></div>
+            </div>
+            <div class="field" style="margin-top:10px;"><label>یادداشت</label><textarea id="jNote" rows="2" placeholder="شرح ساختار Hook / Flag..."></textarea></div>
+            <button class="btn-primary" style="margin-top:10px;width:100%;" id="addJournalBtn">ثبت معامله</button>
+          </div>
+        </div>
+        <div class="list-stack" id="journalList"></div>
+      </section>
+
+      <!-- ۵. بک‌تست شفاف -->
+      <section class="screen" id="screen-backtest">
+        <div class="card-bevel">
+          <div class="card-3d">
+            <div class="section-head">
+              <div class="section-title-wrap">
+                <div class="ico-badge"><svg viewBox="0 0 24 24"><use href="#ico-analytics"/></svg></div>
+                <span>بک‌تست شفاف (بدون آمار جعلی)</span>
+              </div>
+            </div>
+            <p class="muted" style="line-height:1.9;">
+              برای جلوگیری از تولید نتایج فرضی یا Look-Ahead Bias، در نسخه وب استاتیک هیچ منحنی سرمایه ساختگی نمایش داده نمی‌شود. اجرای کامل بک‌تست تاریخی کندل‌به‌کندل NDS در اپلیکیشن اندرویدی در دسترس است.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ۶. مدیریت ریسک -->
+      <section class="screen" id="screen-risk">
+        <div class="card-bevel">
+          <div class="card-3d">
+            <div class="section-head">
+              <div class="section-title-wrap">
+                <div class="ico-badge"><svg viewBox="0 0 24 24"><use href="#ico-shield"/></svg></div>
+                <span>ماشین‌حساب ریسک و سرمایه</span>
+              </div>
+            </div>
+            <div class="form-grid">
+              <div class="field"><label>موجودی ($)</label><input type="number" id="rBal" class="num" value="10000" /></div>
+              <div class="field"><label>ریسک (%)</label><input type="number" id="rPct" class="num" value="1.0" step="0.1" /></div>
+              <div class="field"><label>نقطه ورود</label><input type="number" id="rEntry" class="num" value="44000" step="any" /></div>
+              <div class="field"><label>حد ضرر (SL)</label><input type="number" id="rSl" class="num" value="43800" step="any" /></div>
+              <div class="field"><label>TP1</label><input type="number" id="rTp1" class="num" value="44500" step="any" /></div>
+              <div class="field"><label>سقف افت روزانه (%)</label><input type="number" id="rMaxDaily" class="num" value="3.0" step="0.5" /></div>
+            </div>
+            <button class="btn-primary" style="margin-top:12px;width:100%;" id="calcRiskBtn">محاسبه دقیق</button>
+            <div class="grid-3" style="margin-top:12px;">
+              <div class="metric-box"><span>ریسک ($)</span><strong id="outRiskUsd" style="color:var(--crimson)">$100.00</strong></div>
+              <div class="metric-box"><span>حجم واحد</span><strong id="outSize" style="color:var(--cyan)">0.50</strong></div>
+              <div class="metric-box"><span>R:R</span><strong id="outRR" style="color:var(--emerald)">1:2.50</strong></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ۷. هشدارها -->
+      <section class="screen" id="screen-alerts">
+        <div class="card-bevel">
+          <div class="card-3d">
+            <div class="section-head">
+              <div class="section-title-wrap">
+                <div class="ico-badge"><svg viewBox="0 0 24 24"><use href="#ico-bell"/></svg></div>
+                <span>مرکز هشدارها</span>
+              </div>
+            </div>
+            <div class="form-grid">
+              <div class="field"><label>نماد</label><input type="text" id="aSymbol" value="US30" class="num" /></div>
+              <div class="field"><label>شرط قیمتی یا ساختاری</label><input type="text" id="aMsg" placeholder="مثلاً 123Flag بالای 44250" /></div>
+            </div>
+            <button class="btn-primary" style="margin-top:10px;width:100%;" id="addAlertBtn">ثبت هشدار</button>
+          </div>
+        </div>
+        <div class="list-stack" id="alertsList"></div>
+      </section>
+
+      <!-- ۸. تنظیمات -->
+      <section class="screen" id="screen-settings">
+        <div class="card-bevel">
+          <div class="card-3d">
+            <div class="section-head">
+              <div class="section-title-wrap">
+                <div class="ico-badge"><svg viewBox="0 0 24 24"><use href="#ico-settings"/></svg></div>
+                <span>تنظیمات نمایش</span>
+              </div>
+            </div>
+            <div class="toggle-row">
+              <div><div style="font-weight:700;font-size:13px;">اعداد فارسی</div><div class="muted">در صورت خاموش بودن از اعداد لاتین استفاده می‌شود.</div></div>
+              <input type="checkbox" id="optPersianDigits" checked />
+            </div>
+            <div class="toggle-row">
+              <div><div style="font-weight:700;font-size:13px;">تاریخ شمسی / جلالی</div><div class="muted">تبدیل تاریخ‌ها بین هجری شمسی و میلادی.</div></div>
+              <input type="checkbox" id="optJalali" checked />
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- داک شناور سه‌بعدی موبایل -->
+  <div class="bottom-dock-wrap">
+    <div class="bottom-dock-bevel">
+      <nav class="bottom-dock">
+        <button class="dock-item active" data-route="dashboard"><svg viewBox="0 0 24 24"><use href="#ico-dashboard"/></svg><span>داشبورد</span></button>
+        <button class="dock-item" data-route="markets"><svg viewBox="0 0 24 24"><use href="#ico-candles"/></svg><span>بازارها</span></button>
+        <button class="dock-item" data-route="nds"><svg viewBox="0 0 24 24"><use href="#ico-layers"/></svg><span>تحلیل NDS</span></button>
+        <button class="dock-item" data-route="journal"><svg viewBox="0 0 24 24"><use href="#ico-book"/></svg><span>ژورنال</span></button>
+        <button class="dock-item" id="moreBtn"><svg viewBox="0 0 24 24"><use href="#ico-more"/></svg><span>بیشتر</span></button>
+      </nav>
+    </div>
+  </div>
+
+  <!-- منوی بیشتر -->
+  <div class="sheet-backdrop" id="moreSheet">
+    <div class="sheet-panel">
+      <div style="font-weight:800;font-size:15px;margin-bottom:4px;">سایر بخش‌های NDS Trader AI</div>
+      <button class="nav-btn" data-route="backtest"><svg viewBox="0 0 24 24"><use href="#ico-analytics"/></svg>بک‌تست</button>
+      <button class="nav-btn" data-route="risk"><svg viewBox="0 0 24 24"><use href="#ico-shield"/></svg>ریسک</button>
+      <button class="nav-btn" data-route="alerts"><svg viewBox="0 0 24 24"><use href="#ico-bell"/></svg>هشدارها</button>
+      <button class="nav-btn" data-route="settings"><svg viewBox="0 0 24 24"><use href="#ico-settings"/></svg>تنظیمات</button>
+      <button class="btn-outline" id="closeSheetBtn" style="margin-top:6px;">بستن</button>
+    </div>
+  </div>
+
+  <script>
+    const INSTRUMENTS = [
+      { symbol: 'US30', nameFa: 'شاخص داوجونز (Dow Jones)', cat: 'INDEX', catFa: 'شاخص', tv: 'CAPITALCOM:US30', dec: 1, alts: ['CAPITALCOM:US30', 'BLACKBULL:US30', 'OANDA:US30USD', 'TVC:DJI', 'AMEX:DIA'] },
+      { symbol: 'NAS100', nameFa: 'شاخص نزدک ۱۰۰', cat: 'INDEX', catFa: 'شاخص', tv: 'CAPITALCOM:US100', dec: 1, alts: ['CAPITALCOM:US100', 'TVC:NDX'] },
+      { symbol: 'SPX500', nameFa: 'شاخص S&P 500', cat: 'INDEX', catFa: 'شاخص', tv: 'CAPITALCOM:US500', dec: 1, alts: ['CAPITALCOM:US500', 'SP:SPX'] },
+      { symbol: 'XAUUSD', nameFa: 'انس جهانی طلا', cat: 'COMMODITY', catFa: 'کالا', tv: 'OANDA:XAUUSD', dec: 2, alts: ['OANDA:XAUUSD', 'TVC:GOLD'] },
+      { symbol: 'EURUSD', nameFa: 'یورو / دلار', cat: 'FOREX', catFa: 'فارکس', tv: 'OANDA:EURUSD', dec: 5, alts: ['OANDA:EURUSD', 'FX:EURUSD'] },
+      { symbol: 'AAPL', nameFa: 'سهام اپل', cat: 'STOCK', catFa: 'سهام', tv: 'NASDAQ:AAPL', dec: 2, alts: ['NASDAQ:AAPL'] },
+      { symbol: 'BTCUSDT', nameFa: 'بیت‌کوین / تتر', cat: 'CRYPTO', catFa: 'رمزارز', tv: 'BINANCE:BTCUSDT', binance: 'BTCUSDT', dec: 2, alts: ['BINANCE:BTCUSDT'] },
+      { symbol: 'ETHUSDT', nameFa: 'اتریوم / تتر', cat: 'CRYPTO', catFa: 'رمزارز', tv: 'BINANCE:ETHUSDT', binance: 'ETHUSDT', dec: 2, alts: ['BINANCE:ETHUSDT'] },
+      { symbol: 'SOLUSDT', nameFa: 'سولانا / تتر', cat: 'CRYPTO', catFa: 'رمزارز', tv: 'BINANCE:SOLUSDT', binance: 'SOLUSDT', dec: 2, alts: ['BINANCE:SOLUSDT'] }
+    ];
+
+    const NDS_RULES = [
+      { id: 'NDS-01', name: 'شمارش گره‌ها و ادغام سقف/کف برابر', status: 'VERIFIED', desc: 'تفکیک گره واقعی از نویز با ATR و لگ مخالف.' },
+      { id: 'NDS-02', name: 'شناسایی Hook (Type A / B)', status: 'VERIFIED', desc: 'اندازه‌گیری اصلاح نسبت به لگ T تا گره ۳.' },
+      { id: 'NDS-03', name: 'ساختار Flag و توالی 123Flag', status: 'VERIFIED', desc: 'بررسی مهار در T-A-Z-F و فیلتر حجم Z به F.' },
+      { id: 'NDS-04', name: 'قاعده کمکی ۸۶.۴٪', status: 'PROVISIONAL', desc: 'ابزار کمکی؛ به‌تنهایی سیگنال ورود صادر نمی‌کند.' },
+      { id: 'NDS-05', name: 'هم‌زمانی چندتایم‌فریمی (HTF)', status: 'VERIFIED', desc: 'وزن‌دهی غالب به D1، H4 و H1 برای تشخیص تعارض.' }
+    ];
+
+    const TF_BINANCE = { '1': '1m', '5': '5m', '15': '15m', '30': '30m', '60': '1h', '240': '4h', 'D': '1d', 'W': '1w' };
+
+    let state = {
+      inst: INSTRUMENTS[0],
+      tvSymbol: INSTRUMENTS[0].tv,
+      tf: '15',
+      source: 'TV',
+      cat: 'ALL',
+      query: '',
+      quotes: {},
+      candles: [],
+      inverted: false,
+      drawHline: false,
+      hlines: [],
+      usePersian: JSON.parse(localStorage.getItem('nds_persian') ?? 'true'),
+      useJalali: JSON.parse(localStorage.getItem('nds_jalali') ?? 'true'),
+      journal: JSON.parse(localStorage.getItem('nds_journal') || '[]'),
+      alerts: JSON.parse(localStorage.getItem('nds_alerts') || '[]')
+    };
+
+    const toDigits = (s) => state.usePersian ? String(s).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]) : String(s);
+    const fmtDate = (ts = Date.now()) => {
+      try {
+        const loc = state.useJalali ? 'fa-IR-u-ca-persian' : 'fa-IR-u-ca-gregory';
+        return new Intl.DateTimeFormat(loc, { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).format(new Date(ts));
+      } catch { return new Date(ts).toLocaleString('fa-IR'); }
+    };
+
+    function updateHeader() {
+      document.getElementById('heroSymbol').textContent = state.inst.symbol;
+      document.getElementById('heroCategory').textContent = state.inst.catFa;
+      document.getElementById('heroName').textContent = state.inst.nameFa;
+      document.getElementById('clockInline').textContent = toDigits(fmtDate());
+      const qt = state.quotes[state.inst.symbol];
+      document.getElementById('heroPrice').textContent = qt ? toDigits(qt.price.toFixed(state.inst.dec)) : '---';
+      document.getElementById('heroMarketStatus').textContent = state.source === 'TV' ? 'TradingView' : (state.inst.binance ? 'Binance Live' : 'نیازمند API');
+      document.getElementById('activeFeedLabel').textContent = state.tvSymbol;
+      const badge = document.getElementById('heroConnBadge');
+      if (state.source === 'TV') {
+        badge.className = 'pill-status pill-live';
+        badge.innerHTML = '<span class="dot"></span>ویجت رسمی TradingView';
+      } else if (state.inst.binance) {
+        badge.className = 'pill-status pill-live';
+        badge.innerHTML = '<span class="dot"></span>متصل زنده (Binance)';
+      } else {
+        badge.className = 'pill-status pill-warn';
+        badge.innerHTML = '<span class="dot"></span>نیازمند فید خام';
+      }
+    }
+
+    function navigate(route) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.getElementById('screen-' + route)?.classList.add('active');
+      document.querySelectorAll('[data-route]').forEach(btn => btn.classList.toggle('active', btn.dataset.route === route));
+      document.getElementById('moreBtn').classList.toggle('active', ['backtest', 'risk', 'alerts', 'settings'].includes(route));
+      document.getElementById('moreSheet').classList.remove('open');
+      if (route === 'dashboard' && state.source === 'CANVAS') drawCandles();
+    }
+    document.querySelectorAll('[data-route]').forEach(b => b.addEventListener('click', () => navigate(b.dataset.route)));
+    document.getElementById('moreBtn').onclick = () => document.getElementById('moreSheet').classList.add('open');
+    document.getElementById('closeSheetBtn').onclick = () => document.getElementById('moreSheet').classList.remove('open');
+
+    function renderFeedChips() {
+      const box = document.getElementById('feedChips');
+      box.innerHTML = '';
+      state.inst.alts.forEach(sym => {
+        const b = document.createElement('button');
+        b.className = 'chip mono' + (sym === state.tvSymbol ? ' active-green' : '');
+        b.textContent = sym;
+        b.onclick = () => {
+          state.tvSymbol = sym;
+          updateHeader();
+          renderFeedChips();
+          if (state.source === 'TV') renderTradingView();
+        };
+        box.appendChild(b);
+      });
+    }
+
+    function renderTradingView() {
+      const container = document.getElementById('tvContainer');
+      container.innerHTML = '';
+      const wrap = document.createElement('div');
+      wrap.className = 'tradingview-widget-container';
+      wrap.style.cssText = 'width:100%;height:100%';
+      const div = document.createElement('div');
+      div.className = 'tradingview-widget-container__widget';
+      div.style.cssText = 'width:100%;height:100%';
+      wrap.appendChild(div);
+      const s = document.createElement('script');
+      s.src = 'https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js';
+      s.async = true;
+      s.text = JSON.stringify({
+        autosize: true,
+        symbol: state.tvSymbol,
+        interval: state.tf,
+        timezone: 'Etc/UTC',
+        theme: 'dark',
+        style: '1',
+        locale: 'en',
+        backgroundColor: 'rgba(6, 10, 19, 1)',
+        gridColor: 'rgba(30, 42, 58, 0.45)',
+        allow_symbol_change: false,
+        hide_side_toolbar: true,
+        save_image: false,
+        calendar: false,
+        support_host: 'https://www.tradingview.com'
+      });
+      wrap.appendChild(s);
+      container.appendChild(wrap);
+    }
+
+    async function loadBinanceCandles() {
+      const emptyEl = document.getElementById('canvasEmpty');
+      const canvasEl = document.getElementById('ndsCanvas');
+      if (!state.inst.binance) {
+        state.candles = [];
+        canvasEl.style.display = 'none';
+        emptyEl.style.display = 'flex';
+        emptyEl.innerHTML = `<div>کندل خام مرورگر برای <strong class="mono">${state.inst.symbol}</strong> بدون پراکسی سرور در دسترس نیست.<br/>برای دیدن چارت زنده این نماد به تب «چارت زنده TradingView» برگردید یا یکی از نمادهای رمزارزی (BTCUSDT / ETHUSDT / SOLUSDT) را انتخاب کنید.</div>`;
+        document.getElementById('ohlcText').textContent = 'No raw feed';
+        return;
+      }
+      try {
+        emptyEl.style.display = 'none';
+        canvasEl.style.display = 'block';
+        const iv = TF_BINANCE[state.tf] || '15m';
+        const res = await fetch(`https://api.binance.com/api/v3/klines?symbol=${state.inst.binance}&interval=${iv}&limit=80`);
+        const raw = await res.json();
+        state.candles = raw.map(k => ({ t: k[0], o: +k[1], h: +k[2], l: +k[3], c: +k[4], v: +k[5] }));
+        if (state.candles.length) {
+          const last = state.candles[state.candles.length - 1];
+          state.quotes[state.inst.symbol] = { price: last.c, chg: ((last.c - state.candles[0].o) / state.candles[0].o) * 100 };
+          document.getElementById('ohlcText').textContent = `O:${last.o.toFixed(2)} H:${last.h.toFixed(2)} L:${last.l.toFixed(2)} C:${last.c.toFixed(2)}`;
+          updateHeader();
+        }
+        drawCandles();
+      } catch {
+        canvasEl.style.display = 'none';
+        emptyEl.style.display = 'flex';
+        emptyEl.textContent = 'خطا در دریافت کندل‌های زنده Binance.';
+      }
+    }
+
+    function drawCandles() {
+      const canvas = document.getElementById('ndsCanvas');
+      if (!state.candles.length) return;
+      const dpr = window.devicePixelRatio || 1;
+      const w = canvas.clientWidth;
+      const h = canvas.clientHeight;
+      if (!w || !h) return;
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+      ctx.clearRect(0, 0, w, h);
+
+      const cs = state.candles;
+      const minP = Math.min(...cs.map(c => c.l));
+      const maxP = Math.max(...cs.map(c => c.h));
+      const pad = (maxP - minP) * 0.1 || 1;
+      const lo = minP - pad, hi = maxP + pad;
+      const priceH = h * 0.78;
+      const volTop = h * 0.82;
+      const volH = h * 0.15;
+      const rightPad = 56;
+      const chartW = w - rightPad;
+      const step = chartW / cs.length;
+      const maxV = Math.max(...cs.map(c => c.v), 1);
+
+      const yOf = (p) => {
+        const norm = (p - lo) / (hi - lo);
+        return (state.inverted ? norm : (1 - norm)) * priceH + 8;
+      };
+
+      // گرید افقی
+      ctx.strokeStyle = 'rgba(45,65,96,0.35)';
+      ctx.lineWidth = 1;
+      ctx.font = '10px JetBrains Mono';
+      ctx.fillStyle = '#93A5C0';
+      for (let i = 0; i <= 4; i++) {
+        const p = lo + (hi - lo) * (i / 4);
+        const y = yOf(p);
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(chartW, y); ctx.stroke();
+        ctx.fillText(p.toFixed(state.inst.dec), chartW + 4, y + 3);
+      }
+
+      // خطوط افقی رسم‌شده
+      ctx.strokeStyle = '#2CE4FF';
+      ctx.setLineDash([5, 4]);
+      state.hlines.forEach(p => {
+        const y = yOf(p);
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(chartW, y); ctx.stroke();
+      });
+      ctx.setLineDash([]);
+
+      // کندل و حجم
+      cs.forEach((c, i) => {
+        const x = i * step + step / 2;
+        const up = c.c >= c.o;
+        const col = up ? '#00E59B' : '#FF4D6D';
+        ctx.strokeStyle = col;
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.moveTo(x, yOf(c.h));
+        ctx.lineTo(x, yOf(c.l));
+        ctx.stroke();
+        const yo = yOf(c.o), yc = yOf(c.c);
+        const top = Math.min(yo, yc);
+        const bh = Math.max(Math.abs(yc - yo), 1.5);
+        const bw = Math.max(step * 0.58, 2);
+        ctx.fillRect(x - bw / 2, top, bw, bh);
+
+        const vh = (c.v / maxV) * volH;
+        ctx.fillStyle = up ? 'rgba(0,229,155,0.28)' : 'rgba(255,77,109,0.28)';
+        ctx.fillRect(x - bw / 2, volTop + (volH - vh), bw, vh);
+      });
+    }
+
+    document.getElementById('ndsCanvas').addEventListener('click', (e) => {
+      if (!state.drawHline || !state.candles.length) return;
+      const rect = e.target.getBoundingClientRect();
+      const y = e.clientY - rect.top;
+      const priceH = rect.height * 0.78;
+      const minP = Math.min(...state.candles.map(c => c.l));
+      const maxP = Math.max(...state.candles.map(c => c.h));
+      const pad = (maxP - minP) * 0.1 || 1;
+      const lo = minP - pad, hi = maxP + pad;
+      const norm = Math.min(Math.max((y - 8) / priceH, 0), 1);
+      const price = lo + (state.inverted ? norm : 1 - norm) * (hi - lo);
+      state.hlines.push(price);
+      drawCandles();
+    });
+
+    function switchSource(src) {
+      state.source = src;
+      document.querySelectorAll('#sourceToggleRow .chip').forEach(b => b.classList.toggle('active', b.dataset.src === src));
+      document.getElementById('tvContainer').style.display = src === 'TV' ? 'block' : 'none';
+      document.getElementById('feedChipsRow').style.display = src === 'TV' ? 'flex' : 'none';
+      document.getElementById('ndsCanvasWrap').style.display = src === 'CANVAS' ? 'flex' : 'none';
+      document.getElementById('canvasToolbar').style.display = src === 'CANVAS' ? 'flex' : 'none';
+      updateHeader();
+      if (src === 'TV') renderTradingView(); else loadBinanceCandles();
+    }
+    document.querySelectorAll('#sourceToggleRow .chip').forEach(b => b.onclick = () => switchSource(b.dataset.src));
+    document.getElementById('btnInvert').onclick = (e) => { state.inverted = !state.inverted; e.currentTarget.classList.toggle('active', state.inverted); drawCandles(); };
+    document.getElementById('btnHline').onclick = (e) => { state.drawHline = !state.drawHline; e.currentTarget.classList.toggle('active', state.drawHline); };
+    document.getElementById('btnClearDraw').onclick = () => { state.hlines = []; drawCandles(); };
+    document.getElementById('refreshBtn').onclick = () => { fetchBinanceQuotes(); if (state.source === 'TV') renderTradingView(); else loadBinanceCandles(); };
+
+    document.querySelectorAll('#tfChips .chip').forEach(btn => btn.onclick = () => {
+      document.querySelectorAll('#tfChips .chip').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.tf = btn.dataset.tf;
+      if (state.source === 'TV') renderTradingView(); else loadBinanceCandles();
+    });
+
+    async function fetchBinanceQuotes() {
+      await Promise.allSettled(INSTRUMENTS.filter(i => i.binance).map(async i => {
+        const res = await fetch(`https://api.binance.com/api/v3/ticker/24hr?symbol=${i.binance}`);
+        if (!res.ok) return;
+        const d = await res.json();
+        state.quotes[i.symbol] = { price: parseFloat(d.lastPrice), chg: parseFloat(d.priceChangePercent) };
+      }));
+      updateHeader();
+      renderWatchlist();
+    }
+
+    function renderWatchlist() {
+      const el = document.getElementById('watchlistContainer');
+      const q = state.query.trim().toLowerCase();
+      const list = INSTRUMENTS.filter(i => (state.cat === 'ALL' || i.cat === state.cat) && (!q || i.symbol.toLowerCase().includes(q) || i.nameFa.toLowerCase().includes(q)));
+      el.innerHTML = list.map(i => {
+        const qt = state.quotes[i.symbol];
+        const sel = state.inst.symbol === i.symbol ? ' selected' : '';
+        const right = qt
+          ? `<div class="mono" style="font-weight:700;">${toDigits(qt.price.toFixed(i.dec))}</div>
+             <div class="mono" style="font-size:11px;color:${qt.chg >= 0 ? 'var(--emerald)' : 'var(--crimson)'};">${qt.chg >= 0 ? '+' : ''}${toDigits(qt.chg.toFixed(2))}%</div>`
+          : `<span class="pill-status pill-live">TradingView</span>`;
+        return `<div class="list-item clickable${sel}" data-pick="${i.symbol}">
+          <div><div style="display:flex;align-items:center;gap:8px;"><strong class="mono">${i.symbol}</strong><span class="pill-status pill-cyan">${i.catFa}</span></div><div class="muted" style="margin-top:3px;">${i.nameFa}</div></div>
+          <div style="text-align:left;">${right}</div>
+        </div>`;
+      }).join('') || `<div class="card-bevel"><div class="card-3d muted" style="text-align:center;">نمادی یافت نشد.</div></div>`;
+      el.querySelectorAll('[data-pick]').forEach(row => row.onclick = () => {
+        const found = INSTRUMENTS.find(x => x.symbol === row.dataset.pick);
+        if (!found) return;
+        state.inst = found;
+        state.tvSymbol = found.tv;
+        state.hlines = [];
+        renderFeedChips();
+        updateHeader();
+        if (state.source === 'TV') renderTradingView(); else loadBinanceCandles();
+        navigate('dashboard');
+      });
+    }
+    document.getElementById('marketSearch').oninput = e => { state.query = e.target.value; renderWatchlist(); };
+    document.getElementById('refreshQuotesBtn').onclick = fetchBinanceQuotes;
+    document.querySelectorAll('#catFilter .chip').forEach(btn => btn.onclick = () => {
+      document.querySelectorAll('#catFilter .chip').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.cat = btn.dataset.cat;
+      renderWatchlist();
+    });
+
+    function renderRules() {
+      document.getElementById('dashVerified').textContent = toDigits(NDS_RULES.filter(r => r.status === 'VERIFIED').length);
+      document.getElementById('rulesContainer').innerHTML = NDS_RULES.map(r => {
+        const cls = r.status === 'VERIFIED' ? 'pill-live' : 'pill-warn';
+        return `<div class="list-item"><div><div style="display:flex;align-items:center;gap:8px;"><strong class="mono">${r.id}</strong><strong>${r.name}</strong></div><div class="muted" style="margin-top:3px;">${r.desc}</div></div><span class="pill-status ${cls}">${r.status}</span></div>`;
+      }).join('');
+    }
+
+    const checks = document.querySelectorAll('.nds-check');
+    checks.forEach(c => c.onchange = () => {
+      const n = [...checks].filter(x => x.checked).length;
+      const box = document.getElementById('ndsDecisionBox');
+      const pill = document.getElementById('dashSignalPill');
+      if (n === 4) {
+        box.textContent = `وضعیت: READY — تمام ${toDigits(4)} شرط NDS تأیید شد`;
+        box.style.cssText = 'margin-top:12px;padding:11px;border-radius:12px;text-align:center;font-weight:700;font-size:13px;background:var(--emerald-bg);color:var(--emerald);border:1px solid rgba(0,229,155,0.45);';
+        pill.className = 'pill-status pill-live'; pill.textContent = 'READY';
+      } else {
+        box.textContent = `وضعیت: WAIT — ${toDigits(n)} از ${toDigits(4)} شرط تأیید شده`;
+        box.style.cssText = 'margin-top:12px;padding:11px;border-radius:12px;text-align:center;font-weight:700;font-size:13px;background:var(--amber-bg);color:var(--amber);border:1px solid rgba(255,181,71,0.35);';
+        pill.className = 'pill-status pill-warn'; pill.textContent = 'WAIT';
+      }
+    });
+
+    function renderJournal() {
+      localStorage.setItem('nds_journal', JSON.stringify(state.journal));
+      document.getElementById('dashJournalCount').textContent = toDigits(state.journal.length);
+      const list = document.getElementById('journalList');
+      list.innerHTML = state.journal.map((j, i) => `
+        <div class="list-item">
+          <div>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;"><strong class="mono">${j.symbol}</strong><span class="pill-status ${j.dir === 'LONG' ? 'pill-live' : 'pill-err'}">${j.dir}</span><span class="pill-status pill-cyan">${j.tag}</span></div>
+            <div class="muted" style="margin-top:3px;">${toDigits(fmtDate(j.ts))}</div>
+            ${j.note ? `<div style="font-size:12px;margin-top:4px;">${j.note}</div>` : ''}
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <strong class="mono" style="color:${Number(j.pnl) >= 0 ? 'var(--emerald)' : 'var(--crimson)'};">${Number(j.pnl) >= 0 ? '+' : ''}$${toDigits(Number(j.pnl || 0).toFixed(2))}</strong>
+            <button class="btn-danger" data-del-j="${i}">حذف</button>
+          </div>
+        </div>
+      `).join('') || `<div class="card-bevel"><div class="card-3d muted" style="text-align:center;">هنوز معامله‌ای ثبت نشده است.</div></div>`;
+      list.querySelectorAll('[data-del-j]').forEach(b => b.onclick = () => { state.journal.splice(+b.dataset.delJ, 1); renderJournal(); });
+    }
+    document.getElementById('addJournalBtn').onclick = () => {
+      state.journal.unshift({ ts: Date.now(), symbol: document.getElementById('jSymbol').value.trim().toUpperCase() || 'US30', dir: document.getElementById('jDir').value, entry: document.getElementById('jEntry').value, sl: document.getElementById('jSl').value, pnl: parseFloat(document.getElementById('jPnl').value || '0'), tag: document.getElementById('jTag').value, note: document.getElementById('jNote').value.trim() });
+      document.getElementById('jNote').value = '';
+      renderJournal();
+    };
+    document.getElementById('exportJournalBtn').onclick = () => {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(state.journal, null, 2)], { type: 'application/json' }));
+      a.download = 'nds-journal.json'; a.click();
+    };
+
+    function calcRisk() {
+      const bal = +document.getElementById('rBal').value || 0;
+      const pct = +document.getElementById('rPct').value || 0;
+      const entry = +document.getElementById('rEntry').value || 0;
+      const sl = +document.getElementById('rSl').value || 0;
+      const tp1 = +document.getElementById('rTp1').value || 0;
+      const riskUsd = bal * (pct / 100);
+      const sd = Math.abs(entry - sl), rd = Math.abs(tp1 - entry);
+      document.getElementById('outRiskUsd').textContent = '$' + toDigits(riskUsd.toFixed(2));
+      document.getElementById('outSize').textContent = toDigits((sd > 0 ? riskUsd / sd : 0).toFixed(2));
+      document.getElementById('outRR').textContent = toDigits('1:' + (sd > 0 ? rd / sd : 0).toFixed(2));
+    }
+    document.getElementById('calcRiskBtn').onclick = calcRisk;
+
+    function renderAlerts() {
+      localStorage.setItem('nds_alerts', JSON.stringify(state.alerts));
+      document.getElementById('dashAlertCount').textContent = toDigits(state.alerts.length);
+      const list = document.getElementById('alertsList');
+      list.innerHTML = state.alerts.map((a, i) => `
+        <div class="list-item"><div><strong class="mono">${a.symbol}</strong><div class="muted">${a.msg} • ${toDigits(fmtDate(a.ts))}</div></div><button class="btn-danger" data-del-a="${i}">حذف</button></div>
+      `).join('') || `<div class="card-bevel"><div class="card-3d muted" style="text-align:center;">هشداری ثبت نشده است.</div></div>`;
+      list.querySelectorAll('[data-del-a]').forEach(b => b.onclick = () => { state.alerts.splice(+b.dataset.delA, 1); renderAlerts(); });
+    }
+    document.getElementById('addAlertBtn').onclick = () => {
+      const msg = document.getElementById('aMsg').value.trim();
+      if (!msg) return;
+      state.alerts.unshift({ symbol: document.getElementById('aSymbol').value.trim().toUpperCase() || 'US30', msg, ts: Date.now() });
+      document.getElementById('aMsg').value = '';
+      renderAlerts();
+    };
+
+    const optP = document.getElementById('optPersianDigits');
+    const optJ = document.getElementById('optJalali');
+    optP.checked = state.usePersian; optJ.checked = state.useJalali;
+    const applyPrefs = () => {
+      state.usePersian = optP.checked; state.useJalali = optJ.checked;
+      localStorage.setItem('nds_persian', JSON.stringify(state.usePersian));
+      localStorage.setItem('nds_jalali', JSON.stringify(state.useJalali));
+      updateHeader(); renderRules(); renderWatchlist(); renderJournal(); renderAlerts(); calcRisk();
+    };
+    optP.onchange = applyPrefs; optJ.onchange = applyPrefs;
+
+    window.addEventListener('resize', () => { if (state.source === 'CANVAS') drawCandles(); });
+
+    renderFeedChips();
+    updateHeader();
+    renderTradingView();
+    renderWatchlist();
+    fetchBinanceQuotes();
+    renderRules();
+    renderJournal();
+    renderAlerts();
+    calcRisk();
+    setInterval(() => { document.getElementById('clockInline').textContent = toDigits(fmtDate()); }, 30000);
+  </script>
+</body>
+</html>
